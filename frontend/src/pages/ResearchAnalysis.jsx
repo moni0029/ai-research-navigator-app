@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { API_BASE_URL } from "../services/api";
 import "./ResearchAnalysis.css";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
 
 const sections = [
   {

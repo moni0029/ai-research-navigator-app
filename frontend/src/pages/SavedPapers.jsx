@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { getAuthToken } from "../services/api";
+import { getAuthToken, API_BASE_URL } from "../services/api";
 import "./SavedPapers.css";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 function SavedPapers({ savedPapers = [], removePaper }) {
   // =========================================
