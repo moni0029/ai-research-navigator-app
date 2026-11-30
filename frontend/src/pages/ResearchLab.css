@@ -1,0 +1,286 @@
+/* =========================================
+   RESEARCH LAB — DESIGN SYSTEM
+========================================= */
+
+.research-lab-page {
+  background: #080d1b !important;
+  color: #f8fafc !important;
+  min-height: 100vh;
+  padding: 42px clamp(18px, 5vw, 75px) !important;
+}
+
+.research-lab-page > div {
+  max-width: 1375px;
+  margin: auto;
+}
+
+/* Main cards */
+
+.research-lab-page .rounded-3xl,
+.research-lab-page .rounded-2xl,
+.research-lab-page .rounded-xl {
+  transition:
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+/* Header */
+
+.research-lab-page > div > .relative.mb-10 {
+  background:
+    radial-gradient(
+      circle at 90% 10%,
+      rgba(0, 195, 230, 0.15),
+      transparent 35%
+    ),
+    linear-gradient(
+      120deg,
+      #111d33,
+      #10152b 65%,
+      #17152f
+    ) !important;
+
+  border: 1px solid #244563 !important;
+  border-radius: 23px !important;
+  padding: clamp(25px, 4vw, 45px) !important;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+
+.research-lab-page h1 {
+  color: #f8fafc;
+  letter-spacing: -1.5px;
+}
+
+.research-lab-page h1 span {
+  background: linear-gradient(100deg, #00d9ed, #398cff, #9a68ff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.research-lab-page h2 {
+  letter-spacing: -0.4px;
+}
+
+/* Header feature cards */
+
+.research-lab-page .relative.mt-8 > div {
+  background: rgba(5, 13, 29, 0.65) !important;
+  border: 1px solid #263b59 !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+}
+
+.research-lab-page .relative.mt-8 > div:hover {
+  border-color: #00bcd4 !important;
+  transform: translateY(-3px);
+}
+
+/* PDF assistant */
+
+.research-lab-page section.mb-10 {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(0, 183, 220, 0.08),
+      transparent 35%
+    ),
+    linear-gradient(135deg, #111d33, #10152b) !important;
+
+  border: 1px solid #245174 !important;
+  border-radius: 22px !important;
+  padding: clamp(20px, 3vw, 32px) !important;
+}
+
+.research-lab-page section.mb-10 h2 {
+  color: #63e5ff !important;
+}
+
+/* Input fields */
+
+.research-lab-page input,
+.research-lab-page textarea {
+  background: #080f20 !important;
+  color: #e5efff !important;
+  border: 1px solid #304562 !important;
+  border-radius: 11px !important;
+}
+
+.research-lab-page input:focus,
+.research-lab-page textarea:focus {
+  border-color: #00cce8 !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 204, 232, 0.1);
+}
+
+.research-lab-page input::placeholder,
+.research-lab-page textarea::placeholder {
+  color: #7186a7 !important;
+}
+
+/* Buttons */
+
+.research-lab-page button {
+  transition: all 0.25s ease;
+}
+
+.research-lab-page button:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.research-lab-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Paper selection */
+
+.research-lab-page .bg-slate-900.rounded-xl {
+  background: linear-gradient(135deg, #111d33, #10152b) !important;
+  border: 1px solid #263d5c !important;
+  border-radius: 20px !important;
+}
+
+.research-lab-page .cursor-pointer.rounded-xl {
+  background: #0c172a !important;
+  border: 1px solid #2a405e !important;
+}
+
+.research-lab-page .cursor-pointer.rounded-xl:hover {
+  border-color: #00cce8 !important;
+  background: #14243d !important;
+}
+
+.research-lab-page .cursor-pointer.rounded-xl.border-cyan-400 {
+  border-color: #00d4ed !important;
+  background: #122943 !important;
+  box-shadow: 0 0 20px rgba(0, 200, 230, 0.08);
+}
+
+/* Result cards */
+
+.research-lab-page .bg-slate-950 {
+  background-color: #080f20 !important;
+}
+
+.research-lab-page .border-slate-700,
+.research-lab-page .border-slate-800 {
+  border-color: #263b59 !important;
+}
+
+/* Tables */
+
+.research-lab-page table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.research-lab-page th {
+  background: #12213a;
+  color: #63dfff !important;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.research-lab-page td {
+  color: #c3d2e8;
+  vertical-align: top;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.research-lab-page tbody tr:hover {
+  background: rgba(0, 190, 220, 0.035);
+}
+
+/* Methodology intelligence */
+
+.research-lab-page .border-purple-500\/40 {
+  border-color: #493b78 !important;
+}
+
+.research-lab-page .border-purple-500\/40:hover {
+  border-color: #9874ff !important;
+}
+
+/* Research gap */
+
+.research-lab-page .border-orange-500\/50 {
+  border-color: #81552e !important;
+}
+
+/* Literature review */
+
+.research-lab-page .border-purple-500 {
+  border-color: #6550a5 !important;
+}
+
+/* Answer sections */
+
+.research-lab-page .whitespace-pre-wrap {
+  overflow-wrap: anywhere;
+}
+
+.research-lab-page pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Scrollbar */
+
+.research-lab-page ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.research-lab-page ::-webkit-scrollbar-track {
+  background: #080d1b;
+}
+
+.research-lab-page ::-webkit-scrollbar-thumb {
+  background: #294767;
+  border-radius: 10px;
+}
+
+.research-lab-page ::-webkit-scrollbar-thumb:hover {
+  background: #00bcd4;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .research-lab-page {
+    padding: 24px 14px !important;
+  }
+
+  .research-lab-page > div > .relative.mb-10 {
+    padding: 23px !important;
+  }
+
+  .research-lab-page h1 {
+    font-size: 35px;
+  }
+
+  .research-lab-page h2 {
+    font-size: 23px;
+  }
+
+  .research-lab-page section.mb-10 {
+    padding: 18px !important;
+  }
+
+  .research-lab-page table {
+    min-width: 650px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .research-lab-page *,
+  .research-lab-page *::before,
+  .research-lab-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

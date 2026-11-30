@@ -1,0 +1,213 @@
+/* ==========================================
+   RESEARCH ANALYTICS
+   AI RESEARCH NAVIGATOR
+========================================== */
+
+.research-analytics-page {
+  min-height: 100vh;
+  padding: 38px clamp(16px, 4vw, 65px);
+  color: #f8fafc;
+  background: #080d1b;
+}
+
+/* Main sections */
+
+.research-analytics-page section {
+  min-width: 0;
+}
+
+/* Typography */
+
+.research-analytics-page h2,
+.research-analytics-page h3 {
+  color: #f3f7ff;
+  letter-spacing: -0.5px;
+}
+
+.research-analytics-page p {
+  line-height: 1.75;
+}
+
+/* Main statistics cards */
+
+.research-analytics-page .grid > div {
+  min-width: 0;
+}
+
+.research-analytics-page .bg-slate-900 {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(0, 190, 220, 0.07),
+      transparent 40%
+    ),
+    linear-gradient(
+      135deg,
+      #111e34,
+      #101629
+    ) !important;
+
+  border: 1px solid #263e5b !important;
+  border-radius: 19px !important;
+  transition: all 0.25s ease;
+}
+
+/* Hover effects */
+
+.research-analytics-page .bg-slate-900:hover {
+  border-color: #286080 !important;
+}
+
+/* Main statistic values */
+
+.research-analytics-page .text-3xl {
+  font-weight: 850;
+  letter-spacing: -1px;
+}
+
+/* Section headings */
+
+.research-analytics-page section > div:first-child {
+  margin-bottom: 25px;
+}
+
+/* AI Insights and author analytics */
+
+.research-analytics-page .grid.lg\:grid-cols-2 > div {
+  min-width: 0;
+  padding: 25px;
+  overflow: hidden;
+}
+
+/* Publication trends */
+
+.research-analytics-page section.bg-slate-900 {
+  padding: 28px !important;
+}
+
+/* Chart containers */
+
+.research-analytics-page canvas {
+  max-width: 100%;
+}
+
+/* Domain analytics */
+
+.research-analytics-page .text-center {
+  line-height: 1.8;
+}
+
+/* Chart labels */
+
+.research-analytics-page .text-slate-400 {
+  color: #9aacc7 !important;
+}
+
+.research-analytics-page .text-slate-500 {
+  color: #778ba9 !important;
+}
+
+/* Accent colors */
+
+.research-analytics-page .text-cyan-400 {
+  color: #42dff5 !important;
+}
+
+.research-analytics-page .text-purple-400 {
+  color: #b28aff !important;
+}
+
+.research-analytics-page .text-green-400 {
+  color: #59e5b0 !important;
+}
+
+.research-analytics-page .text-yellow-400 {
+  color: #f5cb69 !important;
+}
+
+/* AI insight cards */
+
+.research-analytics-page .rounded-xl,
+.research-analytics-page .rounded-2xl {
+  transition: border-color 0.25s ease;
+}
+
+/* Tables */
+
+.research-analytics-page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.research-analytics-page th {
+  color: #58dff5;
+  background: #14243d;
+  padding: 13px;
+  text-align: left;
+}
+
+.research-analytics-page td {
+  color: #c3d2e8;
+  padding: 13px;
+  border-bottom: 1px solid #263b59;
+}
+
+.research-analytics-page tr:hover td {
+  background: rgba(0, 190, 220, 0.035);
+}
+
+/* Loading states */
+
+.research-analytics-page .animate-pulse {
+  color: #50dff5;
+}
+
+/* Footer note */
+
+.research-analytics-page > p:last-child {
+  max-width: 850px;
+  margin: 20px auto 0;
+  padding: 22px;
+  border-top: 1px solid #253750;
+  color: #8297b5;
+  line-height: 1.8;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .research-analytics-page {
+    padding: 24px 14px;
+  }
+
+  .research-analytics-page section.bg-slate-900 {
+    padding: 19px !important;
+  }
+
+  .research-analytics-page .grid.lg\:grid-cols-2 > div {
+    padding: 18px;
+  }
+
+  .research-analytics-page h2 {
+    font-size: 24px;
+  }
+
+  .research-analytics-page h3 {
+    font-size: 20px;
+  }
+
+  .research-analytics-page canvas {
+    max-height: 320px;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .research-analytics-page *,
+  .research-analytics-page *::before,
+  .research-analytics-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

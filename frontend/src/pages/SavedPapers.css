@@ -1,0 +1,295 @@
+/* ==========================================
+   PERSONAL RESEARCH LIBRARY
+   AI RESEARCH NAVIGATOR
+========================================== */
+
+.saved-library-page {
+  min-height: 100vh;
+  color: #f8fafc;
+  background: #080d1b !important;
+  padding: 40px clamp(16px, 5vw, 75px) !important;
+}
+
+.saved-library-page > div {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Typography */
+
+.saved-library-page h1 {
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  color: #f8fafc;
+}
+
+.saved-library-page h2 {
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.saved-library-page h3 {
+  font-weight: 700;
+}
+
+/* Header */
+
+.saved-library-page > div > .flex:first-child {
+  background:
+    radial-gradient(
+      circle at 90% 0%,
+      rgba(0, 200, 230, 0.14),
+      transparent 35%
+    ),
+    linear-gradient(120deg, #111e35, #11152b);
+
+  border: 1px solid #244562;
+  border-radius: 22px;
+  padding: 32px;
+  margin-bottom: 30px;
+}
+
+/* Gradient title */
+
+.saved-library-page h1 {
+  background: linear-gradient(100deg, #ffffff, #64e6ff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Main panels */
+
+.saved-library-page .bg-slate-800 {
+  background: linear-gradient(
+    135deg,
+    #111e34,
+    #11162b
+  ) !important;
+
+  border-color: #263e5b !important;
+  border-radius: 20px !important;
+}
+
+/* Statistics */
+
+.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
+> div {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(0, 190, 220, 0.12),
+      transparent 45%
+    ),
+    #111a2e !important;
+
+  border: 1px solid #294766 !important;
+  border-radius: 18px !important;
+  padding: 25px !important;
+  transition: 0.25s ease;
+}
+
+.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
+> div:hover {
+  transform: translateY(-4px);
+  border-color: #00cce8 !important;
+}
+
+/* Literature review panel */
+
+.saved-library-page .border-cyan-500\/30 {
+  border-color: #17617a !important;
+}
+
+.saved-library-page .text-cyan-300,
+.saved-library-page .text-cyan-400 {
+  color: #48dff5 !important;
+}
+
+/* Collection cards */
+
+.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
+.lg\:grid-cols-3.xl\:grid-cols-4 > button,
+.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
+.lg\:grid-cols-3.xl\:grid-cols-4 > div {
+  background: #0c172a !important;
+  border: 1px solid #29415f !important;
+  border-radius: 16px !important;
+  transition: all 0.25s ease;
+}
+
+.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
+.lg\:grid-cols-3.xl\:grid-cols-4 > button:hover,
+.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
+.lg\:grid-cols-3.xl\:grid-cols-4 > div:hover {
+  transform: translateY(-4px);
+  border-color: #00cce8 !important;
+}
+
+/* Selected collection */
+
+.saved-library-page .border-cyan-400 {
+  border-color: #00d4ed !important;
+}
+
+/* Search and filters */
+
+.saved-library-page input,
+.saved-library-page textarea,
+.saved-library-page select {
+  background: #080f20 !important;
+  color: #e5efff !important;
+  border: 1px solid #304562 !important;
+  border-radius: 11px !important;
+  padding: 12px 15px;
+  transition: 0.2s ease;
+}
+
+.saved-library-page input:focus,
+.saved-library-page textarea:focus,
+.saved-library-page select:focus {
+  outline: none;
+  border-color: #00cce8 !important;
+  box-shadow: 0 0 0 3px rgba(0, 204, 232, 0.1);
+}
+
+.saved-library-page input::placeholder,
+.saved-library-page textarea::placeholder {
+  color: #7186a7 !important;
+}
+
+/* Paper cards */
+
+.saved-library-page .shadow-lg {
+  background:
+    linear-gradient(135deg, #111e34, #101629) !important;
+
+  border: 1px solid #2a405e !important;
+  border-radius: 18px !important;
+  padding: 25px !important;
+  transition: all 0.25s ease;
+}
+
+.saved-library-page .shadow-lg:hover {
+  transform: translateY(-3px);
+  border-color: #00bcd4 !important;
+  box-shadow: 0 15px 35px rgba(0, 190, 220, 0.08) !important;
+}
+
+/* Paper title */
+
+.saved-library-page .shadow-lg h2 {
+  color: #65e5ff !important;
+  line-height: 1.45;
+}
+
+/* Paper descriptions */
+
+.saved-library-page .shadow-lg p {
+  line-height: 1.8;
+}
+
+/* Buttons */
+
+.saved-library-page button,
+.saved-library-page a {
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.saved-library-page button:not(:disabled):hover,
+.saved-library-page a:hover {
+  transform: translateY(-2px);
+}
+
+.saved-library-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Primary action buttons */
+
+.saved-library-page .bg-cyan-500 {
+  background: linear-gradient(
+    110deg,
+    #00c6df,
+    #087cff
+  ) !important;
+
+  color: #ffffff !important;
+}
+
+/* Literature review output */
+
+.saved-library-page .whitespace-pre-wrap {
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+
+/* Empty states */
+
+.saved-library-page .text-center {
+  color: #b9c9df;
+}
+
+/* Collection form */
+
+.saved-library-page form {
+  background: #0b1426 !important;
+  border: 1px solid #28516e !important;
+  border-radius: 16px !important;
+}
+
+/* Scrollbar */
+
+.saved-library-page ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.saved-library-page ::-webkit-scrollbar-track {
+  background: #080d1b;
+}
+
+.saved-library-page ::-webkit-scrollbar-thumb {
+  background: #294767;
+  border-radius: 10px;
+}
+
+.saved-library-page ::-webkit-scrollbar-thumb:hover {
+  background: #00cce8;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .saved-library-page {
+    padding: 20px 13px !important;
+  }
+
+  .saved-library-page > div > .flex:first-child {
+    padding: 22px;
+  }
+
+  .saved-library-page h1 {
+    font-size: 34px;
+  }
+
+  .saved-library-page .shadow-lg {
+    padding: 18px !important;
+  }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .saved-library-page *,
+  .saved-library-page *::before,
+  .saved-library-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
