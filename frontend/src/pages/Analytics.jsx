@@ -2,43 +2,78 @@ import ResearchAnalytics from "../components/ResearchAnalytics";
 import { usePapers } from "../context/PapersContext";
 
 export default function Analytics() {
-  const { papers } = usePapers();
+  const { papers = [] } = usePapers();
+
+  const hasPapers = papers.length > 0;
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
 
-      {/* Analytics Header */}
-      <section className="border-b border-slate-800 bg-slate-900/80">
+      {/* ==============================
+          ANALYTICS HEADER
+      ============================== */}
 
-        <div className="max-w-[1450px] mx-auto px-6 md:px-10 py-12">
+      <section className="border-b border-slate-800 bg-slate-900/70">
 
-          <div className="flex flex-wrap items-center justify-between gap-6">
+        <div className="max-w-[1450px] mx-auto px-5 md:px-10 py-12">
+
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
 
             <div>
 
-              <span className="text-cyan-400 text-xs font-bold tracking-[3px]">
-                RESEARCH INTELLIGENCE
-              </span>
+              <div className="flex items-center gap-2 mb-4">
 
-              <h1 className="text-3xl md:text-5xl font-extrabold mt-4">
+                <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
+
+                <span className="text-cyan-400 text-xs font-bold tracking-[3px]">
+                  RESEARCH INTELLIGENCE
+                </span>
+
+              </div>
+
+              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">
                 Research Analytics
               </h1>
 
               <p className="text-slate-400 mt-4 max-w-2xl leading-7">
-                Explore publication trends, research domains,
-                author distributions, citation information,
-                and AI-generated research insights.
+                Explore your research collection through publication
+                trends, author contributions, research domains,
+                citation metrics and AI-powered insights.
               </p>
 
             </div>
 
-            <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-2xl p-5">
+            {/* Analytics Status */}
 
-              <div className="text-3xl">📊</div>
+            <div className="bg-slate-800/70 border border-slate-700 rounded-2xl p-5 min-w-[190px]">
 
-              <p className="text-cyan-300 text-sm font-semibold mt-2">
+              <div className="text-2xl mb-2">
+                📊
+              </div>
+
+              <p className="text-white font-semibold">
                 Analytics Workspace
               </p>
+
+              <p className="text-slate-400 text-sm mt-2">
+                {hasPapers
+                  ? `${papers.length} papers available`
+                  : "Awaiting research data"}
+              </p>
+
+              <div className="flex items-center gap-2 mt-3">
+
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    hasPapers ? "bg-green-400" : "bg-yellow-400"
+                  }`}
+                />
+
+                <span className="text-xs text-slate-400">
+                  {hasPapers ? "Data available" : "No data available"}
+                </span>
+
+              </div>
 
             </div>
 
@@ -48,29 +83,49 @@ export default function Analytics() {
 
       </section>
 
-      {/* Analytics Content */}
-      <section className="max-w-[1450px] mx-auto px-6 md:px-10 py-10">
 
-        {papers.length === 0 ? (
+      {/* ==============================
+          ANALYTICS CONTENT
+      ============================== */}
 
-          <div className="bg-slate-900 rounded-2xl p-12 text-center border border-slate-800">
+      <section className="max-w-[1450px] mx-auto px-5 md:px-10 py-10">
 
-            <div className="text-5xl mb-5">📈</div>
+        {hasPapers ? (
 
-            <h2 className="text-2xl font-bold text-cyan-400">
-              No Analytics Yet
-            </h2>
-
-            <p className="mt-4 text-slate-400">
-              Search research papers from the Dashboard to generate
-              analytics.
-            </p>
-
-          </div>
+          <ResearchAnalytics papers={papers} />
 
         ) : (
 
-          <ResearchAnalytics papers={papers} />
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
+
+            <div className="text-5xl mb-6">
+              📊
+            </div>
+
+            <h2 className="text-2xl font-bold text-white">
+              No Research Data Available
+            </h2>
+
+            <p className="text-slate-400 mt-4 max-w-lg mx-auto leading-7">
+              Research analytics will appear here once academic
+              papers are available in your research collection.
+              Start by discovering research papers.
+            </p>
+
+            <div className="mt-7">
+
+              <a
+                href="/discover"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl
+                bg-gradient-to-r from-cyan-500 to-blue-600
+                text-white font-semibold hover:opacity-90 transition"
+              >
+                Discover Research →
+              </a>
+
+            </div>
+
+          </div>
 
         )}
 

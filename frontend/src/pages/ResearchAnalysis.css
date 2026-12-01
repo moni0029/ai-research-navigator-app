@@ -1,10 +1,11 @@
 /* =========================================
    AI PAPER ANALYSIS
+   PROFESSIONAL DESIGN
 ========================================= */
 
 .analysis-page {
   min-height: 100vh;
-  padding: 42px clamp(22px, 5vw, 75px) 30px;
+  padding: 38px clamp(18px, 5vw, 75px) 35px;
   background: #080d1b;
   color: #f8fafc;
   font-family: inherit;
@@ -16,11 +17,13 @@
 }
 
 
-/* HERO */
+/* =========================================
+   HERO
+========================================= */
 
 .analysis-hero {
   max-width: 1375px;
-  margin: 0 auto 42px;
+  margin: 0 auto 35px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -36,10 +39,10 @@
   align-items: center;
   gap: 10px;
   color: #00d9ed;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 3px;
-  margin-bottom: 23px;
+  letter-spacing: 2.5px;
+  margin-bottom: 22px;
 }
 
 .analysis-status-dot {
@@ -52,8 +55,9 @@
 
 .analysis-version {
   color: #7185a8;
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: 1px;
+  margin-left: 5px;
 }
 
 .analysis-hero h1 {
@@ -61,30 +65,35 @@
   font-weight: 850;
   line-height: 1.12;
   letter-spacing: -2px;
-  margin: 0 0 17px;
+  margin: 0 0 18px;
 }
 
 .analysis-hero h1 span {
   display: block;
-  background: linear-gradient(100deg, #00d9ed, #398cff, #9a68ff);
+  background: linear-gradient(
+    100deg,
+    #00d9ed,
+    #398cff,
+    #9a68ff
+  );
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
 }
 
 .analysis-hero p {
-  max-width: 720px;
+  max-width: 730px;
   color: #94a9ca;
-  font-size: 16px;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.85;
   margin: 0;
 }
 
 .analysis-hero-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 11px;
-  margin-top: 25px;
+  gap: 10px;
+  margin-top: 23px;
 }
 
 .analysis-hero-tags span {
@@ -101,9 +110,9 @@
   color: #a9bddb;
   background: #111b30;
   border: 1px solid #293b58;
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 12px 17px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   transition: 0.25s;
@@ -116,21 +125,98 @@
 }
 
 
-/* GENERAL CARDS */
+/* =========================================
+   WORKFLOW
+========================================= */
+
+.analysis-workflow {
+  max-width: 1375px;
+  margin: 0 auto 30px;
+  padding: 21px 27px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: #101a2d;
+  border: 1px solid #233752;
+  border-radius: 15px;
+}
+
+.workflow-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0.55;
+}
+
+.workflow-step.active {
+  opacity: 1;
+}
+
+.workflow-step > span {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #1b2a43;
+  color: #91a8ca;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.workflow-step.active > span {
+  background: linear-gradient(135deg, #00cde5, #1766ff);
+  color: white;
+}
+
+.workflow-step div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.workflow-step strong {
+  color: #eaf3ff;
+  font-size: 12px;
+}
+
+.workflow-step small {
+  color: #8196b5;
+  font-size: 10px;
+}
+
+.workflow-line {
+  height: 1px;
+  width: 75px;
+  background: #344864;
+}
+
+
+/* =========================================
+   GENERAL CARDS
+========================================= */
 
 .analysis-card {
   max-width: 1375px;
-  margin: 0 auto 30px;
+  margin: 0 auto 27px;
   padding: 30px;
   border: 1px solid #203b5a;
-  border-radius: 23px;
+  border-radius: 20px;
+
   background:
     radial-gradient(
       circle at 100% 0%,
-      rgba(0, 183, 220, 0.09),
+      rgba(0, 183, 220, 0.08),
       transparent 35%
     ),
-    linear-gradient(135deg, #111d33, #10152b 65%, #17152f);
+    linear-gradient(
+      135deg,
+      #111d33,
+      #10152b 65%,
+      #17152f
+    );
+
   box-shadow: 0 15px 45px rgba(0, 0, 0, 0.12);
 }
 
@@ -180,30 +266,39 @@
   color: #a9bddc;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.5px;
 }
 
 
-/* UPLOAD AREA */
+/* =========================================
+   UPLOAD ZONE
+========================================= */
 
 .analysis-upload-zone {
-  min-height: 260px;
+  min-height: 245px;
   border: 1.5px dashed #3a577d;
-  border-radius: 17px;
+  border-radius: 16px;
   background: rgba(6, 14, 31, 0.48);
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   text-align: center;
   padding: 30px 20px;
   cursor: pointer;
   transition: 0.3s;
 }
 
-.analysis-upload-zone:hover {
+.analysis-upload-zone:hover,
+.analysis-upload-zone.dragging {
   border-color: #00cce8;
-  background: rgba(0, 190, 220, 0.06);
+  background: rgba(0, 190, 220, 0.08);
+}
+
+.analysis-upload-zone.has-file {
+  border-color: #12cda3;
+  background: rgba(0, 190, 150, 0.04);
 }
 
 .analysis-upload-zone input {
@@ -211,21 +306,21 @@
 }
 
 .analysis-upload-icon {
-  width: 57px;
-  height: 57px;
+  width: 58px;
+  height: 58px;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #00cde5, #1766ff);
   color: white;
   font-size: 32px;
-  border-radius: 17px;
+  border-radius: 16px;
   margin-bottom: 17px;
   box-shadow: 0 8px 25px rgba(0, 170, 240, 0.25);
 }
 
 .analysis-upload-zone h3 {
   color: #f5f8ff;
-  font-size: 19px;
+  font-size: 18px;
   margin: 0 0 8px;
 }
 
@@ -253,7 +348,9 @@
 }
 
 
-/* FILE PREVIEW */
+/* =========================================
+   FILE PREVIEW
+========================================= */
 
 .analysis-file-preview {
   display: flex;
@@ -276,6 +373,7 @@
   color: #ff7777;
   font-size: 12px;
   font-weight: 900;
+  flex-shrink: 0;
 }
 
 .analysis-file-info {
@@ -297,6 +395,12 @@
   font-size: 11px;
 }
 
+.analysis-file-status {
+  color: #6df3c4;
+  font-size: 10px;
+  font-weight: 800;
+}
+
 .analysis-remove-file {
   background: transparent;
   color: #ff8585;
@@ -304,10 +408,17 @@
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;
+  transition: 0.2s;
+}
+
+.analysis-remove-file:hover {
+  background: rgba(255, 80, 100, 0.1);
 }
 
 
-/* BUTTONS */
+/* =========================================
+   BUTTONS
+========================================= */
 
 .analysis-upload-actions {
   display: flex;
@@ -328,7 +439,7 @@
   align-items: center;
   gap: 10px;
   border: none;
-  border-radius: 11px;
+  border-radius: 10px;
   padding: 13px 21px;
   font-size: 13px;
   font-weight: 800;
@@ -364,7 +475,9 @@
 }
 
 
-/* SUCCESS AND ERROR */
+/* =========================================
+   SUCCESS AND ERROR
+========================================= */
 
 .analysis-success {
   display: flex;
@@ -386,6 +499,7 @@
   background: #087c69;
   color: white;
   font-weight: 900;
+  flex-shrink: 0;
 }
 
 .analysis-success strong {
@@ -423,18 +537,22 @@
 }
 
 
-/* GENERATE REPORT AREA */
+/* =========================================
+   GENERATE REPORT AREA
+========================================= */
 
 .analysis-generate-area {
   margin-top: 27px;
-  padding: 22px;
+  padding: 23px;
   border: 1px solid #293b63;
   border-radius: 15px;
+
   background: linear-gradient(
     110deg,
     rgba(0, 170, 220, 0.07),
     rgba(126, 73, 255, 0.10)
   );
+
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -482,7 +600,12 @@
   height: 100%;
   width: 35%;
   border-radius: 10px;
-  background: linear-gradient(90deg, #00d7ed, #387eff, #a16cff);
+  background: linear-gradient(
+    90deg,
+    #00d7ed,
+    #387eff,
+    #a16cff
+  );
   animation: analysisProgress 1.6s ease-in-out infinite;
 }
 
@@ -497,7 +620,9 @@
 }
 
 
-/* REPORT SECTION CARDS */
+/* =========================================
+   REPORT STRUCTURE
+========================================= */
 
 .analysis-section-count {
   color: #7bdfff;
@@ -507,6 +632,7 @@
   padding: 9px 13px;
   font-size: 11px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .analysis-section-grid {
@@ -516,18 +642,19 @@
 }
 
 .analysis-section-tile {
-  min-height: 180px;
-  padding: 19px;
+  min-height: 165px;
+  padding: 20px;
   background: rgba(7, 15, 32, 0.58);
   border: 1px solid #263b59;
-  border-radius: 15px;
+  border-radius: 14px;
   transition: 0.3s;
 }
 
 .analysis-section-tile:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
   border-color: #00bcd4;
   background: #13243e;
+  box-shadow: 0 10px 25px rgba(0, 180, 220, 0.08);
 }
 
 .analysis-tile-top {
@@ -544,7 +671,7 @@
 }
 
 .analysis-section-icon {
-  font-size: 23px;
+  font-size: 22px;
 }
 
 .analysis-section-tile h3 {
@@ -562,10 +689,47 @@
 }
 
 
-/* GENERATED REPORT */
+/* =========================================
+   GENERATED REPORT
+========================================= */
 
 .analysis-report {
   border-color: #245174;
+}
+
+.analysis-result-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 25px;
+}
+
+.analysis-result-meta > div {
+  padding: 17px;
+  background: #0d192d;
+  border: 1px solid #263d5d;
+  border-radius: 11px;
+  min-width: 0;
+}
+
+.analysis-result-meta span {
+  display: block;
+  color: #8198b9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 9px;
+}
+
+.analysis-result-meta strong {
+  display: block;
+  color: #eaf3ff;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.analysis-result-meta .result-ready {
+  color: #61e6ba;
 }
 
 .analysis-report-label {
@@ -588,6 +752,10 @@
   font-size: 14px;
   line-height: 1.9;
   overflow-wrap: anywhere;
+  padding: 28px;
+  background: #0b1425;
+  border: 1px solid #263c5a;
+  border-radius: 14px;
 }
 
 .analysis-report-body h3 {
@@ -596,6 +764,10 @@
   margin: 28px 0 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid #273d5b;
+}
+
+.analysis-report-body h3:first-child {
+  margin-top: 0;
 }
 
 .analysis-report-body h4 {
@@ -628,7 +800,7 @@
   background: rgba(0, 175, 210, 0.07);
   border: 1px solid #24536a;
   border-radius: 13px;
-  margin-top: 30px;
+  margin-top: 25px;
 }
 
 .analysis-disclaimer-icon {
@@ -656,7 +828,9 @@
 }
 
 
-/* FOOTER */
+/* =========================================
+   FOOTER
+========================================= */
 
 .analysis-footer {
   max-width: 1375px;
@@ -690,9 +864,12 @@
 }
 
 
-/* RESPONSIVE */
+/* =========================================
+   RESPONSIVE
+========================================= */
 
-@media (max-width: 1000px) {
+@media (max-width: 1050px) {
+
   .analysis-section-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -700,16 +877,26 @@
   .analysis-hero {
     flex-direction: column;
   }
+
+  .analysis-workflow {
+    gap: 12px;
+  }
+
+  .workflow-line {
+    width: 35px;
+  }
+
 }
 
 @media (max-width: 650px) {
+
   .analysis-page {
-    padding: 28px 15px;
+    padding: 25px 14px;
   }
 
   .analysis-card {
     padding: 20px 16px;
-    border-radius: 17px;
+    border-radius: 16px;
   }
 
   .analysis-hero h1 {
@@ -726,6 +913,17 @@
 
   .analysis-section-grid {
     grid-template-columns: 1fr;
+  }
+
+  .analysis-workflow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .workflow-line {
+    width: 1px;
+    height: 15px;
+    margin-left: 17px;
   }
 
   .analysis-generate-area {
@@ -755,8 +953,12 @@
     margin-left: 48px;
   }
 
-  .analysis-report .analysis-card-heading .analysis-button {
-    width: 100%;
+  .analysis-result-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .analysis-report-body {
+    padding: 18px;
   }
 
   .analysis-footer {
@@ -767,13 +969,13 @@
   .analysis-footer > span {
     text-align: left;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .analysis-page *,
-  .analysis-page *::before,
-  .analysis-page *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  .analysis-file-preview {
+    flex-wrap: wrap;
   }
+
+  .analysis-remove-file {
+    margin-left: auto;
+  }
+
 }

@@ -22,11 +22,23 @@ function PaperCard({ paper, savePaper }) {
   const [paperChats, setPaperChats] = useState({});
   const currentChat = paperChats[paper.title] || [];
   const [chatLoading, setChatLoading] = useState(false);
+
   const messagesEndRef = useRef(null);
+
+  // ==========================
+  // AUTO-SCROLL CHAT
+  // ==========================
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [currentChat, chatLoading]);
 
   // ==========================
   // AI SUMMARY
   // ==========================
+
   const summarizePaper = async () => {
     if (summary !== "") {
       setShowSummary(!showSummary);
@@ -47,15 +59,18 @@ function PaperCard({ paper, savePaper }) {
         }),
       });
 
+      const data = await res.json();
+
       if (!res.ok) {
-        throw new Error(`AI Summary failed: ${res.status}`);
+        throw new Error(
+          data.detail || `AI Summary failed: ${res.status}`
+        );
       }
 
-      const data = await res.json();
       setSummary(data.summary || "No summary was generated.");
     } catch (err) {
       console.error("AI Summary Error:", err);
-      setSummary("Failed to generate AI summary.");
+      setSummary(`Failed to generate AI summary: ${err.message}`);
     } finally {
       setLoading(false);
     }
@@ -64,6 +79,7 @@ function PaperCard({ paper, savePaper }) {
   // ==========================
   // SIMILAR PAPERS
   // ==========================
+
   const fetchSimilarPapers = async () => {
     if (showSimilar) {
       setShowSimilar(false);
@@ -80,17 +96,19 @@ function PaperCard({ paper, savePaper }) {
         )}`
       );
 
-      if (!res.ok) {
-        throw new Error(`Similar Papers failed: ${res.status}`);
-      }
-
       const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(
+          data.detail || `Similar Papers failed: ${res.status}`
+        );
+      }
 
       setSimilarPapers(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Similar Papers Error:", err);
       setSimilarPapers([]);
-      alert("Unable to fetch Semantic Scholar recommendations.");
+      alert(`Unable to fetch similar papers: ${err.message}`);
     } finally {
       setLoadingSimilar(false);
     }
@@ -99,14 +117,16 @@ function PaperCard({ paper, savePaper }) {
   // ==========================
   // CHAT WITH PAPER
   // ==========================
-  const askQuestion = async () => {
-    if (!question.trim()) return;
 
-    const userQuestion = question;
+  const askQuestion = async () => {
+    if (!question.trim() || chatLoading) return;
+
+    const userQuestion = question.trim();
 
     setQuestion("");
     setChatLoading(true);
 
+    // Add user message immediately.
     setPaperChats((prev) => ({
       ...prev,
       [paper.title]: [
@@ -119,7 +139,7 @@ function PaperCard({ paper, savePaper }) {
     }));
 
     try {
-      const res = await fetch(`${API_BASE_URL}/chat`, {
+      const response = await fetch(`${API_BASE_URL}/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -130,32 +150,48 @@ function PaperCard({ paper, savePaper }) {
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Chat request failed: ${res.status}`);
+      // Safely read the backend response.
+      let data;
+
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The server returned an invalid response.");
       }
 
-      const data = await res.json();
+      if (!response.ok) {
+        throw new Error(
+          data?.detail ||
+            `Chat request failed with status ${response.status}`
+        );
+      }
 
+      if (!data.answer || !data.answer.trim()) {
+        throw new Error("The AI returned an empty response.");
+      }
+
+      // Add Gemini response.
       setPaperChats((prev) => ({
         ...prev,
         [paper.title]: [
           ...(prev[paper.title] || []),
           {
             sender: "ai",
-            text: data.answer || "No AI response received.",
+            text: data.answer,
           },
         ],
       }));
-    } catch (err) {
-      console.error("Chat Error:", err);
+    } catch (error) {
+      console.error("Chat with Paper Error:", error);
 
+      // Show the actual error instead of a generic message.
       setPaperChats((prev) => ({
         ...prev,
         [paper.title]: [
           ...(prev[paper.title] || []),
           {
             sender: "ai",
-            text: "Failed to get AI response.",
+            text: `Error: ${error.message}`,
           },
         ],
       }));
@@ -167,6 +203,7 @@ function PaperCard({ paper, savePaper }) {
   // ==========================
   // RESEARCH GAP
   // ==========================
+
   const fetchResearchGap = async () => {
     if (gap !== "") {
       setShowGap(!showGap);
@@ -187,16 +224,18 @@ function PaperCard({ paper, savePaper }) {
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Research Gap failed: ${res.status}`);
-      }
-
       const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(
+          data.detail || `Research Gap failed: ${res.status}`
+        );
+      }
 
       setGap(data.gap || "No research gap was generated.");
     } catch (err) {
       console.error("Research Gap Error:", err);
-      setGap("Failed to generate research gap.");
+      setGap(`Failed to generate research gap: ${err.message}`);
     } finally {
       setLoadingGap(false);
     }
@@ -205,40 +244,54 @@ function PaperCard({ paper, savePaper }) {
   // ==========================
   // COMPONENT UI
   // ==========================
+
   return (
     <div className="bg-slate-800 rounded-xl p-8 shadow-lg hover:shadow-cyan-500/20 transition mb-8">
 
-      {/* Title */}
+      {/* TITLE */}
+
       <h2 className="text-3xl font-bold text-cyan-400 mb-4">
         {paper.title}
       </h2>
 
-      {/* Authors */}
+      {/* AUTHORS */}
+
       <p className="mb-3">
-        <strong>Authors:</strong> {paper.authors.join(", ")}
+        <strong>Authors:</strong>{" "}
+        {Array.isArray(paper.authors)
+          ? paper.authors.join(", ")
+          : paper.authors || "Unknown"}
       </p>
 
-      {/* Published */}
+      {/* PUBLISHED */}
+
       <p className="mb-5">
-        <strong>Published:</strong> {paper.published}
+        <strong>Published:</strong> {paper.published || "Unknown"}
       </p>
 
-      {/* Abstract */}
+      {/* ABSTRACT */}
+
       <p className="text-gray-300 leading-8 mb-6">
-        {paper.summary.slice(0, 450)}...
+        {paper.summary?.slice(0, 450)}
+        {paper.summary?.length > 450 ? "..." : ""}
       </p>
 
-      {/* Buttons */}
+      {/* BUTTONS */}
+
       <div className="flex flex-wrap gap-4 mt-6">
 
+        {/* OPEN PDF */}
+
         <a
-          href={paper.pdf}
+          href={paper.pdf || paper.pdf_url || "#"}
           target="_blank"
           rel="noopener noreferrer"
           className="bg-cyan-500 hover:bg-cyan-600 px-5 py-2 rounded-lg font-semibold"
         >
           📄 Open PDF
         </a>
+
+        {/* SAVE PAPER */}
 
         <button
           onClick={() => savePaper(paper)}
@@ -247,26 +300,37 @@ function PaperCard({ paper, savePaper }) {
           ⭐ Save Paper
         </button>
 
+        {/* AI SUMMARY */}
+
         <button
           onClick={summarizePaper}
-          className="bg-purple-600 hover:bg-purple-700 px-5 py-2 rounded-lg font-semibold"
+          disabled={loading}
+          className="bg-purple-600 hover:bg-purple-700 px-5 py-2 rounded-lg font-semibold disabled:opacity-50"
         >
           🧠 AI Summary
         </button>
 
+        {/* SIMILAR PAPERS */}
+
         <button
           onClick={fetchSimilarPapers}
-          className="bg-green-600 hover:bg-green-700 px-5 py-2 rounded-lg font-semibold"
+          disabled={loadingSimilar}
+          className="bg-green-600 hover:bg-green-700 px-5 py-2 rounded-lg font-semibold disabled:opacity-50"
         >
           🔍 Similar Papers
         </button>
 
+        {/* RESEARCH GAP */}
+
         <button
           onClick={fetchResearchGap}
-          className="bg-red-600 hover:bg-red-700 px-5 py-2 rounded-lg font-semibold"
+          disabled={loadingGap}
+          className="bg-red-600 hover:bg-red-700 px-5 py-2 rounded-lg font-semibold disabled:opacity-50"
         >
           🚀 Research Gap
         </button>
+
+        {/* CHAT WITH PAPER */}
 
         <button
           onClick={() => setShowChat(!showChat)}
@@ -293,9 +357,13 @@ function PaperCard({ paper, savePaper }) {
             </div>
           ) : (
             <>
-              <p className="text-gray-300 whitespace-pre-wrap leading-8">
-                {expanded ? summary : summary.slice(0, 300)}
-              </p>
+              <div className="text-gray-300 leading-8">
+                <ReactMarkdown>
+                  {expanded
+                    ? summary
+                    : summary.slice(0, 300)}
+                </ReactMarkdown>
+              </div>
 
               {summary.length > 300 && (
                 <button
@@ -333,6 +401,7 @@ function PaperCard({ paper, savePaper }) {
                   key={index}
                   className="bg-slate-800 rounded-lg p-5 border border-slate-700 hover:border-green-400 transition"
                 >
+
                   <h4 className="text-lg font-semibold text-cyan-300">
                     {item.title}
                   </h4>
@@ -348,7 +417,8 @@ function PaperCard({ paper, savePaper }) {
                   </p>
 
                   <p className="text-gray-400">
-                    <strong>⭐ Citations:</strong> {item.citations ?? 0}
+                    <strong>⭐ Citations:</strong>{" "}
+                    {item.citations ?? 0}
                   </p>
 
                   <p className="text-gray-300 mt-3">
@@ -365,8 +435,15 @@ function PaperCard({ paper, savePaper }) {
                   >
                     🔗 View on Semantic Scholar
                   </a>
+
                 </div>
               ))}
+
+              {similarPapers.length === 0 && (
+                <p className="text-gray-400">
+                  No similar papers found.
+                </p>
+              )}
 
             </div>
           )}
@@ -381,96 +458,77 @@ function PaperCard({ paper, savePaper }) {
 
           {loadingGap ? (
             <div className="flex items-center gap-3">
-
               <div className="animate-spin rounded-full h-6 w-6 border-4 border-red-400 border-t-transparent"></div>
-
               <span>Analyzing research paper...</span>
-
             </div>
           ) : (
             <>
-              <div
-                className="
-                  prose
-                  prose-invert
-                  max-w-none
-                  prose-h1:text-red-400
-                  prose-h2:text-cyan-300
-                  prose-h3:text-green-300
-                  prose-p:text-gray-300
-                  prose-strong:text-yellow-300
-                  prose-ul:text-gray-300
-                  prose-li:marker:text-cyan-400
-                  prose-code:text-pink-300
-                "
-              >
 
-                <div className="text-gray-300 leading-8">
+              <h3 className="text-3xl font-bold text-red-400 mb-6">
+                🚀 Research Gap Analysis
+              </h3>
 
-                  <h3 className="text-3xl font-bold text-red-400 mb-6">
-                    🚀 Research Gap Analysis
-                  </h3>
+              <div className="prose prose-invert max-w-none text-gray-300 leading-8">
 
-                  <ReactMarkdown
-                    components={{
-                      h1: ({ children }) => (
-                        <h1 className="text-3xl font-bold text-red-400 mb-4 mt-6">
-                          {children}
-                        </h1>
-                      ),
+                <ReactMarkdown
+                  components={{
+                    h1: ({ children }) => (
+                      <h1 className="text-3xl font-bold text-red-400 mb-4 mt-6">
+                        {children}
+                      </h1>
+                    ),
 
-                      h2: ({ children }) => (
-                        <h2 className="text-2xl font-bold text-cyan-400 mb-3 mt-5">
-                          {children}
-                        </h2>
-                      ),
+                    h2: ({ children }) => (
+                      <h2 className="text-2xl font-bold text-cyan-400 mb-3 mt-5">
+                        {children}
+                      </h2>
+                    ),
 
-                      h3: ({ children }) => (
-                        <h3 className="text-xl font-semibold text-green-400 mb-2 mt-4">
-                          {children}
-                        </h3>
-                      ),
+                    h3: ({ children }) => (
+                      <h3 className="text-xl font-semibold text-green-400 mb-2 mt-4">
+                        {children}
+                      </h3>
+                    ),
 
-                      p: ({ children }) => (
-                        <p className="mb-4 text-gray-300 leading-8">
-                          {children}
-                        </p>
-                      ),
+                    p: ({ children }) => (
+                      <p className="mb-4 text-gray-300 leading-8">
+                        {children}
+                      </p>
+                    ),
 
-                      ul: ({ children }) => (
-                        <ul className="list-disc ml-6 mb-4">
-                          {children}
-                        </ul>
-                      ),
+                    ul: ({ children }) => (
+                      <ul className="list-disc ml-6 mb-4">
+                        {children}
+                      </ul>
+                    ),
 
-                      li: ({ children }) => (
-                        <li className="mb-2">
-                          {children}
-                        </li>
-                      ),
+                    li: ({ children }) => (
+                      <li className="mb-2">
+                        {children}
+                      </li>
+                    ),
 
-                      strong: ({ children }) => (
-                        <strong className="text-yellow-300">
-                          {children}
-                        </strong>
-                      ),
-                    }}
-                  >
-                    {gapExpanded ? gap : gap.slice(0, 700)}
-                  </ReactMarkdown>
-
-                </div>
-
-                {gap.length > 700 && (
-                  <button
-                    onClick={() => setGapExpanded(!gapExpanded)}
-                    className="mt-4 text-red-400 hover:text-red-300"
-                  >
-                    {gapExpanded ? "Show Less ▲" : "Show More ▼"}
-                  </button>
-                )}
+                    strong: ({ children }) => (
+                      <strong className="text-yellow-300">
+                        {children}
+                      </strong>
+                    ),
+                  }}
+                >
+                  {gapExpanded ? gap : gap.slice(0, 700)}
+                </ReactMarkdown>
 
               </div>
+
+              {gap.length > 700 && (
+                <button
+                  onClick={() => setGapExpanded(!gapExpanded)}
+                  className="mt-4 text-red-400 hover:text-red-300"
+                >
+                  {gapExpanded ? "Show Less ▲" : "Show More ▼"}
+                </button>
+              )}
+
             </>
           )}
 
@@ -486,10 +544,11 @@ function PaperCard({ paper, savePaper }) {
             💬 Chat with Paper
           </h3>
 
+          {/* CHAT MESSAGES */}
+
           <div className="space-y-5 max-h-80 overflow-y-auto mb-5">
 
             {currentChat.map((msg, index) => (
-
               <div
                 key={index}
                 className={`flex ${
@@ -500,7 +559,7 @@ function PaperCard({ paper, savePaper }) {
               >
 
                 <div
-                  className={`max-w-[60%] rounded-2xl px-5 py-4 shadow-md ${
+                  className={`max-w-[80%] rounded-2xl px-5 py-4 shadow-md ${
                     msg.sender === "user"
                       ? "bg-cyan-600 text-white"
                       : "bg-slate-700 text-gray-200"
@@ -520,19 +579,24 @@ function PaperCard({ paper, savePaper }) {
                   )}
 
                 </div>
-              </div>
 
+              </div>
             ))}
 
+            {/* LOADING INDICATOR */}
+
             {chatLoading && (
-              <p className="text-gray-400">
-                AI is typing...
-              </p>
+              <div className="flex items-center gap-3 text-gray-400">
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-400 border-t-transparent"></div>
+                <p>AI is thinking...</p>
+              </div>
             )}
 
             <div ref={messagesEndRef} />
 
           </div>
+
+          {/* CHAT INPUT */}
 
           <div className="flex gap-3">
 
@@ -540,19 +604,22 @@ function PaperCard({ paper, savePaper }) {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
                   askQuestion();
                 }
               }}
               placeholder="Ask anything about this paper..."
-              className="flex-1 bg-slate-800 rounded-xl px-5 py-4 outline-none"
+              disabled={chatLoading}
+              className="flex-1 bg-slate-800 rounded-xl px-5 py-4 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             />
 
             <button
               onClick={askQuestion}
-              className="bg-blue-600 hover:bg-blue-700 px-6 rounded-lg"
+              disabled={chatLoading || !question.trim()}
+              className="bg-blue-600 hover:bg-blue-700 px-6 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Send
+              {chatLoading ? "Sending..." : "Send"}
             </button>
 
           </div>

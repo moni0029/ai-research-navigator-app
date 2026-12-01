@@ -1,289 +1,383 @@
-/* ==========================================
-   PERSONAL RESEARCH LIBRARY
+/* =====================================================
    AI RESEARCH NAVIGATOR
-========================================== */
+   PROFESSIONAL RESEARCH LIBRARY
+===================================================== */
+
+/* ROOT */
 
 .saved-library-page {
   min-height: 100vh;
-  color: #f8fafc;
-  background: #080d1b !important;
-  padding: 40px clamp(16px, 5vw, 75px) !important;
+  background: #080d1b;
+  color: #f1f5f9;
+  padding: 0;
+  overflow-x: hidden;
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
 }
 
-.saved-library-page > div {
-  max-width: 1400px;
-  margin: 0 auto;
-}
+/* =====================================================
+   TYPOGRAPHY
+===================================================== */
 
-/* Typography */
-
-.saved-library-page h1 {
-  font-size: clamp(34px, 4vw, 48px);
-  font-weight: 800;
-  letter-spacing: -1.5px;
-  color: #f8fafc;
-}
-
-.saved-library-page h2 {
-  font-weight: 750;
+.saved-library-page h1,
+.saved-library-page h2,
+.saved-library-page h3 {
   letter-spacing: -0.5px;
 }
 
-.saved-library-page h3 {
-  font-weight: 700;
+.saved-library-page h1 {
+  letter-spacing: -1.5px;
 }
 
-/* Header */
+.saved-library-page p {
+  line-height: 1.7;
+}
 
-.saved-library-page > div > .flex:first-child {
+/* =====================================================
+   MAIN SECTIONS
+===================================================== */
+
+.saved-library-page section {
+  position: relative;
+}
+
+.saved-library-page .bg-\[\#101B30\] {
   background:
-    radial-gradient(
-      circle at 90% 0%,
-      rgba(0, 200, 230, 0.14),
-      transparent 35%
-    ),
-    linear-gradient(120deg, #111e35, #11152b);
+    linear-gradient(
+      145deg,
+      rgba(19, 32, 55, 0.98),
+      rgba(13, 22, 40, 0.98)
+    );
 
-  border: 1px solid #244562;
-  border-radius: 22px;
-  padding: 32px;
-  margin-bottom: 30px;
+  border-color: rgba(71, 100, 140, 0.28);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
 }
 
-/* Gradient title */
+/* =====================================================
+   PAGE HEADER
+===================================================== */
 
 .saved-library-page h1 {
-  background: linear-gradient(100deg, #ffffff, #64e6ff);
+  background: linear-gradient(
+    100deg,
+    #ffffff 15%,
+    #a5f3fc 65%,
+    #38bdf8 100%
+  );
+
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Main panels */
-
-.saved-library-page .bg-slate-800 {
-  background: linear-gradient(
-    135deg,
-    #111e34,
-    #11162b
-  ) !important;
-
-  border-color: #263e5b !important;
-  border-radius: 20px !important;
-}
-
-/* Statistics */
-
-.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
-> div {
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgba(0, 190, 220, 0.12),
-      transparent 45%
-    ),
-    #111a2e !important;
-
-  border: 1px solid #294766 !important;
-  border-radius: 18px !important;
-  padding: 25px !important;
-  transition: 0.25s ease;
-}
-
-.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
-> div:hover {
-  transform: translateY(-4px);
-  border-color: #00cce8 !important;
-}
-
-/* Literature review panel */
-
-.saved-library-page .border-cyan-500\/30 {
-  border-color: #17617a !important;
-}
-
-.saved-library-page .text-cyan-300,
-.saved-library-page .text-cyan-400 {
-  color: #48dff5 !important;
-}
-
-/* Collection cards */
-
-.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
-.lg\:grid-cols-3.xl\:grid-cols-4 > button,
-.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
-.lg\:grid-cols-3.xl\:grid-cols-4 > div {
-  background: #0c172a !important;
-  border: 1px solid #29415f !important;
-  border-radius: 16px !important;
-  transition: all 0.25s ease;
-}
-
-.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
-.lg\:grid-cols-3.xl\:grid-cols-4 > button:hover,
-.saved-library-page .grid.grid-cols-1.sm\:grid-cols-2
-.lg\:grid-cols-3.xl\:grid-cols-4 > div:hover {
-  transform: translateY(-4px);
-  border-color: #00cce8 !important;
-}
-
-/* Selected collection */
-
-.saved-library-page .border-cyan-400 {
-  border-color: #00d4ed !important;
-}
-
-/* Search and filters */
-
-.saved-library-page input,
-.saved-library-page textarea,
-.saved-library-page select {
-  background: #080f20 !important;
-  color: #e5efff !important;
-  border: 1px solid #304562 !important;
-  border-radius: 11px !important;
-  padding: 12px 15px;
-  transition: 0.2s ease;
-}
-
-.saved-library-page input:focus,
-.saved-library-page textarea:focus,
-.saved-library-page select:focus {
-  outline: none;
-  border-color: #00cce8 !important;
-  box-shadow: 0 0 0 3px rgba(0, 204, 232, 0.1);
-}
-
-.saved-library-page input::placeholder,
-.saved-library-page textarea::placeholder {
-  color: #7186a7 !important;
-}
-
-/* Paper cards */
-
-.saved-library-page .shadow-lg {
-  background:
-    linear-gradient(135deg, #111e34, #101629) !important;
-
-  border: 1px solid #2a405e !important;
-  border-radius: 18px !important;
-  padding: 25px !important;
-  transition: all 0.25s ease;
-}
-
-.saved-library-page .shadow-lg:hover {
-  transform: translateY(-3px);
-  border-color: #00bcd4 !important;
-  box-shadow: 0 15px 35px rgba(0, 190, 220, 0.08) !important;
-}
-
-/* Paper title */
-
-.saved-library-page .shadow-lg h2 {
-  color: #65e5ff !important;
-  line-height: 1.45;
-}
-
-/* Paper descriptions */
-
-.saved-library-page .shadow-lg p {
-  line-height: 1.8;
-}
-
-/* Buttons */
-
-.saved-library-page button,
 .saved-library-page a {
+  text-decoration: none;
+}
+
+/* =====================================================
+   STATISTICS CARDS
+===================================================== */
+
+.saved-library-page .grid > div {
   transition:
-    background 0.2s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.saved-library-page .grid > div:hover {
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
+.saved-library-page .rounded-xl {
+  transition:
     border-color 0.2s ease,
-    transform 0.2s ease;
+    background-color 0.2s ease;
 }
 
-.saved-library-page button:not(:disabled):hover,
-.saved-library-page a:hover {
-  transform: translateY(-2px);
+/* =====================================================
+   LITERATURE REVIEW WORKSPACE
+===================================================== */
+
+.saved-library-page .text-cyan-400,
+.saved-library-page .text-cyan-300 {
+  color: #42d9f2;
 }
 
-.saved-library-page button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.saved-library-page .text-green-400 {
+  color: #4ade80;
 }
 
-/* Primary action buttons */
-
-.saved-library-page .bg-cyan-500 {
-  background: linear-gradient(
-    110deg,
-    #00c6df,
-    #087cff
-  ) !important;
-
-  color: #ffffff !important;
+.saved-library-page .animate-pulse {
+  animation-duration: 1.8s;
 }
 
 /* Literature review output */
 
 .saved-library-page .whitespace-pre-wrap {
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.9;
+  font-size: 15px;
 }
 
-/* Empty states */
+/* =====================================================
+   RESEARCH COLLECTIONS
+===================================================== */
 
-.saved-library-page .text-center {
-  color: #b9c9df;
+.saved-library-page button {
+  font-family: inherit;
 }
 
-/* Collection form */
+.saved-library-page button:focus-visible,
+.saved-library-page a:focus-visible,
+.saved-library-page input:focus-visible,
+.saved-library-page select:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 3px;
+}
+
+.saved-library-page button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Collection cards */
+
+.saved-library-page .grid button,
+.saved-library-page .grid > div {
+  transition: all 0.22s ease;
+}
+
+.saved-library-page .grid button:hover:not(:disabled),
+.saved-library-page .grid > div:hover {
+  border-color: rgba(34, 211, 238, 0.5);
+}
+
+/* Selected collection */
+
+.saved-library-page .border-cyan-400 {
+  border-color: #22d3ee;
+}
+
+/* =====================================================
+   INPUTS AND FILTERS
+===================================================== */
+
+.saved-library-page input,
+.saved-library-page textarea,
+.saved-library-page select {
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.saved-library-page input::placeholder,
+.saved-library-page textarea::placeholder {
+  color: #71839f;
+  opacity: 1;
+}
+
+.saved-library-page input:focus,
+.saved-library-page textarea:focus,
+.saved-library-page select:focus {
+  border-color: #22d3ee !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.09);
+}
+
+.saved-library-page select {
+  cursor: pointer;
+}
+
+.saved-library-page select option {
+  background: #101b30;
+  color: #f1f5f9;
+}
+
+/* Search input */
+
+.saved-library-page input[type="text"] {
+  min-height: 46px;
+}
+
+/* =====================================================
+   RESEARCH PAPER CARDS
+===================================================== */
+
+.saved-library-page article {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(19, 31, 53, 0.98),
+      rgba(13, 22, 40, 0.98)
+    );
+
+  border: 1px solid rgba(71, 100, 140, 0.28);
+
+  transition:
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.saved-library-page article:hover {
+  border-color: rgba(34, 211, 238, 0.48);
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.2),
+    0 0 20px rgba(34, 211, 238, 0.035);
+}
+
+/* Paper titles */
+
+.saved-library-page article h3 {
+  color: #67e8f9;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+/* Paper descriptions */
+
+.saved-library-page article p {
+  overflow-wrap: anywhere;
+}
+
+/* Paper selection */
+
+.saved-library-page input[type="checkbox"] {
+  accent-color: #22d3ee;
+  cursor: pointer;
+}
+
+/* =====================================================
+   ACTION BUTTONS
+===================================================== */
+
+.saved-library-page button,
+.saved-library-page a {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.saved-library-page button:hover:not(:disabled),
+.saved-library-page a:hover {
+  filter: brightness(1.08);
+}
+
+.saved-library-page button:active:not(:disabled),
+.saved-library-page a:active {
+  transform: scale(0.98);
+}
+
+/* =====================================================
+   CREATE COLLECTION FORM
+===================================================== */
 
 .saved-library-page form {
-  background: #0b1426 !important;
-  border: 1px solid #28516e !important;
-  border-radius: 16px !important;
+  background: #0b1426;
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  border-radius: 14px;
 }
 
-/* Scrollbar */
+.saved-library-page form input {
+  min-height: 46px;
+}
 
-.saved-library-page ::-webkit-scrollbar {
+/* =====================================================
+   EMPTY STATES AND ERROR MESSAGES
+===================================================== */
+
+.saved-library-page .text-center {
+  text-align: center;
+}
+
+.saved-library-page .text-red-300 {
+  color: #fca5a5;
+}
+
+.saved-library-page .text-green-300 {
+  color: #86efac;
+}
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+.saved-library-page::-webkit-scrollbar,
+.saved-library-page *::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
-.saved-library-page ::-webkit-scrollbar-track {
+.saved-library-page::-webkit-scrollbar-track,
+.saved-library-page *::-webkit-scrollbar-track {
   background: #080d1b;
 }
 
-.saved-library-page ::-webkit-scrollbar-thumb {
-  background: #294767;
+.saved-library-page::-webkit-scrollbar-thumb,
+.saved-library-page *::-webkit-scrollbar-thumb {
+  background: #263d5b;
   border-radius: 10px;
 }
 
-.saved-library-page ::-webkit-scrollbar-thumb:hover {
-  background: #00cce8;
+.saved-library-page::-webkit-scrollbar-thumb:hover,
+.saved-library-page *::-webkit-scrollbar-thumb:hover {
+  background: #0891b2;
 }
 
-/* Responsive */
+/* =====================================================
+   RESPONSIVE DESIGN
+===================================================== */
+
+@media (max-width: 1024px) {
+  .saved-library-page article {
+    padding: 20px;
+  }
+}
 
 @media (max-width: 768px) {
   .saved-library-page {
-    padding: 20px 13px !important;
-  }
-
-  .saved-library-page > div > .flex:first-child {
-    padding: 22px;
+    padding: 0;
   }
 
   .saved-library-page h1 {
-    font-size: 34px;
+    font-size: 32px;
   }
 
-  .saved-library-page .shadow-lg {
-    padding: 18px !important;
+  .saved-library-page h2 {
+    font-size: 21px;
+  }
+
+  .saved-library-page article {
+    padding: 18px;
+  }
+
+  .saved-library-page article h3 {
+    font-size: 17px;
   }
 }
 
-/* Reduced motion */
+@media (max-width: 480px) {
+  .saved-library-page h1 {
+    font-size: 28px;
+  }
+
+  .saved-library-page article {
+    padding: 15px;
+  }
+
+  .saved-library-page button,
+  .saved-library-page a {
+    max-width: 100%;
+  }
+}
+
+/* =====================================================
+   ACCESSIBILITY
+===================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   .saved-library-page *,
@@ -291,5 +385,6 @@
   .saved-library-page *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

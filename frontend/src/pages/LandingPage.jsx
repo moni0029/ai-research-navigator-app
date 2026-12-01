@@ -1,10 +1,26 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import "./LandingPage.css";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Search,
+  ArrowRight,
+  FileSearch,
+  FlaskConical,
+  ChartNoAxesCombined,
+  Library,
+  BrainCircuit,
+  BookOpen,
+  Lightbulb,
+  Workflow,
+  Menu,
+  X,
+  ShieldCheck,
+  Sparkles,
+  GraduationCap,
+  Target,
+  Compass,
+} from "lucide-react";
 
-// ============================================
-// REUSABLE BRAND LOGO
-// ============================================
+import "./LandingPage.css";
 
 function BrandLogo() {
   return (
@@ -14,203 +30,221 @@ function BrandLogo() {
         alt="AI Research Navigator"
         className="landing-logo-image"
       />
-
       <span>
-        AI Research
-        <strong>Navigator</strong>
+        AI Research<strong>Navigator</strong>
       </span>
     </div>
   );
 }
 
-// ============================================
-// RESEARCH TOOLS
-// ============================================
+const navigationTabs = [
+  { id: "home", label: "Home" },
+  { id: "capabilities", label: "Capabilities" },
+  { id: "workflow", label: "Workflow" },
+  { id: "why-us", label: "Why Us" },
+  { id: "about", label: "About" },
+];
 
-const researchTools = [
+const capabilities = [
   {
-    icon: "📄",
-    title: "AI Paper Analysis",
+    icon: FileSearch,
+    number: "01",
+    title: "Research Discovery",
     description:
-      "Upload research papers and extract meaningful insights, methodologies, findings and future directions.",
-    tag: "AI Powered",
+      "Find relevant academic publications and explore research across scientific domains.",
+    tag: "DISCOVER",
   },
   {
-    icon: "🧪",
-    title: "Research Lab",
+    icon: FlaskConical,
+    number: "02",
+    title: "AI Research Lab",
     description:
-      "Explore research gaps, compare multiple papers and generate structured literature reviews.",
-    tag: "Research Intelligence",
+      "Analyze academic literature, compare papers and explore research questions with AI assistance.",
+    tag: "INVESTIGATE",
   },
   {
-    icon: "📊",
+    icon: ChartNoAxesCombined,
+    number: "03",
     title: "Research Analytics",
     description:
-      "Understand publication trends, research domains and author contributions through visual analytics.",
-    tag: "Smart Analytics",
+      "Explore publication trends, research distributions and insights through visual analytics.",
+    tag: "ANALYZE",
   },
   {
-    icon: "📚",
+    icon: Library,
+    number: "04",
     title: "Personal Research Library",
     description:
-      "Save, organize and access your academic research papers in one centralized workspace.",
-    tag: "Your Workspace",
+      "Save academic papers, organize your reading and keep important research in one workspace.",
+    tag: "ORGANIZE",
   },
 ];
 
-// ============================================
-// FEATURES
-// ============================================
-
-const features = [
-  {
-    icon: "🤖",
-    title: "AI-Powered Intelligence",
-    description:
-      "Use AI to understand academic literature and discover valuable research insights.",
-  },
-  {
-    icon: "🔍",
-    title: "Academic Discovery",
-    description:
-      "Search research literature and discover relevant academic publications.",
-  },
-  {
-    icon: "💡",
-    title: "Research Gap Detection",
-    description:
-      "Identify potential research opportunities from existing literature.",
-  },
-  {
-    icon: "📈",
-    title: "Advanced Analytics",
-    description:
-      "Explore research trends and understand your academic collection.",
-  },
-  {
-    icon: "🗂️",
-    title: "Organized Workspace",
-    description:
-      "Keep your saved papers and research activities organized.",
-  },
-  {
-    icon: "⚡",
-    title: "Faster Research Workflow",
-    description:
-      "Bring important research activities together in one platform.",
-  },
-];
-
-// ============================================
-// HOW IT WORKS
-// ============================================
-
-const steps = [
+const workflowSteps = [
   {
     number: "01",
+    icon: Search,
     title: "Discover",
     description:
-      "Search for academic papers and explore relevant research.",
+      "Search for academic publications relevant to your topic.",
   },
   {
     number: "02",
+    icon: BrainCircuit,
     title: "Analyze",
     description:
-      "Upload papers and use AI to extract important research insights.",
+      "Review research objectives, methods and findings with AI assistance.",
   },
   {
     number: "03",
-    title: "Organize",
+    icon: Lightbulb,
+    title: "Understand",
     description:
-      "Save research papers and manage your personal library.",
+      "Explore connections, limitations and possible research directions.",
   },
   {
     number: "04",
-    title: "Innovate",
+    icon: Library,
+    title: "Organize",
     description:
-      "Explore research gaps and identify future research directions.",
+      "Save useful papers and build a structured research library.",
   },
 ];
 
-// ============================================
-// LANDING PAGE
-// ============================================
+const advantages = [
+  {
+    icon: BrainCircuit,
+    title: "AI-Assisted Research",
+    description:
+      "Use AI capabilities to support literature exploration and paper understanding.",
+  },
+  {
+    icon: BookOpen,
+    title: "Academic Focus",
+    description:
+      "A workspace shaped around the needs of students and academic researchers.",
+  },
+  {
+    icon: Workflow,
+    title: "Connected Workspace",
+    description:
+      "Bring discovery, analysis, analytics and research organization together.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Source-Aware Approach",
+    description:
+      "Keep research material central while using AI-generated interpretations as assistance.",
+  },
+];
 
-function LandingPage() {
+function SectionHeading({
+  eyebrow,
+  title,
+  highlight,
+  description,
+}) {
+  return (
+    <div className="landing-section-heading">
+      <span className="landing-eyebrow">{eyebrow}</span>
+
+      <h1>
+        {title} <span>{highlight}</span>
+      </h1>
+
+      <p>{description}</p>
+    </div>
+  );
+}
+
+export default function LandingPage() {
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState("home");
   const [query, setQuery] = useState("");
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
-
-  const placeholders = [
-    "Artificial Intelligence in Healthcare",
-    "Deep Learning for Medical Imaging",
-    "Explainable AI and Machine Learning",
-    "Natural Language Processing",
-  ];
-
-  // ANIMATED SEARCH PLACEHOLDER
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPlaceholderIndex(
-        (previous) => (previous + 1) % placeholders.length
-      );
-    }, 2500);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // HANDLE SEARCH
+  const [mobileMenu, setMobileMenu] = useState(false);
 
   const handleSearch = (event) => {
     event.preventDefault();
 
-    if (!query.trim()) return;
+    const searchQuery = query.trim();
+
+    if (!searchQuery) return;
 
     sessionStorage.setItem(
       "landingResearchQuery",
-      query.trim()
+      searchQuery
     );
 
-    window.location.href = "/register";
+    navigate("/register");
+  };
+
+  const handleQuickSearch = (topic) => {
+    sessionStorage.setItem(
+      "landingResearchQuery",
+      topic
+    );
+
+    navigate("/register");
+  };
+
+  const selectTab = (tab) => {
+    setActiveTab(tab);
+    setMobileMenu(false);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   };
 
   return (
-    <div className="landing-page">
+    <main className="landing-page">
 
-      {/* ================================= */}
       {/* NAVIGATION */}
-      {/* ================================= */}
 
       <header className="landing-navbar">
-
         <div className="landing-nav-inner">
 
-          {/* BRAND LOGO */}
-
-          <Link to="/" className="landing-brand">
+          <Link
+            to="/"
+            className="landing-brand"
+            onClick={() => selectTab("home")}
+          >
             <BrandLogo />
           </Link>
 
-          {/* NAVIGATION LINKS */}
+          <nav
+            className={`landing-nav-links ${
+              mobileMenu ? "mobile-open" : ""
+            }`}
+            aria-label="Main navigation"
+          >
+            {navigationTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`landing-tab-button ${
+                  activeTab === tab.id ? "active" : ""
+                }`}
+                onClick={() => selectTab(tab.id)}
+                aria-current={
+                  activeTab === tab.id ? "page" : undefined
+                }
+              >
+                {tab.label}
+              </button>
+            ))}
 
-          <nav className="landing-nav-links">
-
-            <a href="#home">Home</a>
-
-            <a href="#tools">Research Tools</a>
-
-            <a href="#features">Features</a>
-
-            <a href="#how-it-works">How It Works</a>
-
-            <a href="#about">About</a>
-
+            <Link
+              to="/login"
+              onClick={() => setMobileMenu(false)}
+            >
+              Sign In
+            </Link>
           </nav>
 
-          {/* AUTH BUTTONS */}
-
           <div className="landing-nav-actions">
-
             <Link
               to="/login"
               className="landing-login"
@@ -222,503 +256,534 @@ function LandingPage() {
               to="/register"
               className="landing-signup"
             >
-              Get Started <span>→</span>
+              Get Started
+              <ArrowRight size={16} />
             </Link>
-
           </div>
 
-        </div>
+          <button
+            type="button"
+            className="mobile-menu-button"
+            onClick={() =>
+              setMobileMenu((open) => !open)
+            }
+            aria-label={
+              mobileMenu
+                ? "Close navigation"
+                : "Open navigation"
+            }
+            aria-expanded={mobileMenu}
+          >
+            {mobileMenu ? (
+              <X size={23} />
+            ) : (
+              <Menu size={23} />
+            )}
+          </button>
 
+        </div>
       </header>
 
-      {/* ================================= */}
-      {/* HERO SECTION */}
-      {/* ================================= */}
+      {/* TAB CONTENT */}
 
-      <section className="landing-hero" id="home">
-
-        <div className="hero-background-glow glow-one" />
-
-        <div className="hero-background-glow glow-two" />
-
-        <div className="hero-content">
-
-          <div className="hero-badge">
-
-            <span className="hero-badge-dot" />
-
-            AI-POWERED ACADEMIC RESEARCH PLATFORM
-
-          </div>
-
-          <h1>
-            Research Smarter.
-            <br />
-            Discover <span>More.</span>
-            <br />
-            Innovate Faster.
-          </h1>
-
-          <p className="hero-description">
-            Your intelligent research companion.
-            Discover academic literature, analyze research papers,
-            identify research gaps and accelerate your research
-            journey with AI.
-          </p>
-
-          {/* SEARCH BAR */}
-
-          <form
-            className="hero-search"
-            onSubmit={handleSearch}
-          >
-
-            <span className="hero-search-icon">⌕</span>
-
-            <input
-              type="text"
-              value={query}
-              onChange={(event) =>
-                setQuery(event.target.value)
-              }
-              placeholder={`Try "${placeholders[placeholderIndex]}"`}
-              aria-label="Enter research topic"
-            />
-
-            <button type="submit">
-              Explore Research <span>→</span>
-            </button>
-
-          </form>
-
-          {/* POPULAR TOPICS */}
-
-          <div className="hero-search-hint">
-
-            <span>Popular:</span>
-
-            {[
-              "Artificial Intelligence",
-              "Machine Learning",
-              "Computer Vision",
-            ].map((topic) => (
-
-              <button
-                key={topic}
-                type="button"
-                onClick={() => setQuery(topic)}
-              >
-                {topic}
-              </button>
-
-            ))}
-
-          </div>
-
-          <div className="hero-trust">
-
-            <div className="trust-icon">✦</div>
-
-            <p>
-              Discover. Analyze. Organize. Innovate.
-            </p>
-
-          </div>
-
-        </div>
-
-        {/* HERO VISUAL */}
-
-        <div className="hero-visual">
-
-          <div className="visual-orbit orbit-one" />
-
-          <div className="visual-orbit orbit-two" />
-
-          <div className="visual-main-card">
-
-            <div className="visual-card-top">
-
-              <div className="visual-window-dots">
-                <span />
-                <span />
-                <span />
-              </div>
-
-              <span>RESEARCH INTELLIGENCE</span>
-
-            </div>
-
-            <div className="visual-ai-icon">
-              <span>✧</span>
-            </div>
-
-            <h3>
-              Your Research
-              <br />
-              <span>Starts Here.</span>
-            </h3>
-
-            <p>
-              Transform academic literature
-              into meaningful insights.
-            </p>
-
-            <div className="visual-progress">
-              <span />
-            </div>
-
-            <div className="visual-status">
-              <span>●</span>
-              AI Workspace Ready
-            </div>
-
-          </div>
-
-          <div className="floating-card floating-card-top">
-
-            <span>📄</span>
-
-            <div>
-              <strong>Paper Analysis</strong>
-              <small>AI Research Insights</small>
-            </div>
-
-          </div>
-
-          <div className="floating-card floating-card-bottom">
-
-            <span>📊</span>
-
-            <div>
-              <strong>Research Analytics</strong>
-              <small>Intelligent Insights</small>
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* ================================= */}
-      {/* RESEARCH TOOLS */}
-      {/* ================================= */}
-
-      <section
-        className="landing-section tools-section"
-        id="tools"
+      <div
+        className="landing-tab-content"
+        key={activeTab}
       >
 
-        <div className="landing-section-heading">
+        {/* HOME */}
 
-          <span className="landing-eyebrow">
-            YOUR RESEARCH TOOLKIT
-          </span>
+        {activeTab === "home" && (
+          <section className="landing-hero tab-hero">
 
-          <h2>
-            Everything You Need
-            <br />
-            to <span>Research Better.</span>
-          </h2>
+            <div className="hero-background-glow glow-one" />
+            <div className="hero-background-glow glow-two" />
 
-          <p>
-            Powerful AI-driven tools designed to simplify
-            your academic research workflow.
-          </p>
+            <div className="hero-content">
 
-        </div>
+              <div className="hero-badge">
+                <span className="hero-badge-dot" />
+                INTELLIGENT ACADEMIC RESEARCH PLATFORM
+              </div>
 
-        <div className="landing-tools-grid">
+              <h1>
+                Research with
+                <br />
+                <span>Intelligence.</span>
+                <br />
+                Discover with Purpose.
+              </h1>
 
-          {researchTools.map((tool, index) => (
+              <p className="hero-description">
+                Explore academic literature, analyze research
+                papers, uncover meaningful insights and organize
+                your research journey with AI-powered assistance.
+              </p>
 
-            <div
-              className="landing-tool-card"
-              key={tool.title}
-              style={{
-                animationDelay: `${index * 100}ms`,
-              }}
-            >
+              <form
+                className="hero-search"
+                onSubmit={handleSearch}
+              >
+                <Search
+                  size={22}
+                  className="hero-search-icon"
+                />
 
-              <div className="tool-card-top">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(event) =>
+                    setQuery(event.target.value)
+                  }
+                  placeholder="Search a research topic..."
+                  aria-label="Enter research topic"
+                />
 
-                <div className="landing-tool-icon">
-                  {tool.icon}
+                <button type="submit">
+                  Explore
+                  <ArrowRight size={17} />
+                </button>
+              </form>
+
+              <div className="hero-search-hint">
+                <span>Popular topics:</span>
+
+                {[
+                  "Artificial Intelligence",
+                  "Machine Learning",
+                  "Computer Vision",
+                ].map((topic) => (
+                  <button
+                    key={topic}
+                    type="button"
+                    onClick={() =>
+                      handleQuickSearch(topic)
+                    }
+                  >
+                    {topic}
+                  </button>
+                ))}
+              </div>
+
+              <div className="hero-trust">
+                <Sparkles size={17} />
+                <span>
+                  Discover. Analyze. Understand. Innovate.
+                </span>
+              </div>
+
+            </div>
+
+            <div className="hero-visual">
+
+              <div className="hero-visual-glow" />
+
+              <div className="visual-main-card">
+
+                <div className="visual-card-header">
+                  <div className="visual-window-dots">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+
+                  <span>RESEARCH WORKSPACE</span>
                 </div>
 
-                <span>{tool.tag}</span>
+                <div className="visual-ai-icon">
+                  <BrainCircuit size={39} />
+                </div>
+
+                <div className="visual-card-content">
+                  <span className="visual-label">
+                    INTELLIGENT RESEARCH
+                  </span>
+
+                  <h3>
+                    From Literature
+                    <br />
+                    <span>to Insights.</span>
+                  </h3>
+
+                  <p>
+                    An integrated environment for academic
+                    research and discovery.
+                  </p>
+                </div>
+
+                <div className="visual-feature-list">
+                  <div>
+                    <FileSearch size={17} />
+                    <span>Paper Discovery</span>
+                    <ArrowRight size={15} />
+                  </div>
+
+                  <div>
+                    <BrainCircuit size={17} />
+                    <span>AI Paper Analysis</span>
+                    <ArrowRight size={15} />
+                  </div>
+
+                  <div>
+                    <ChartNoAxesCombined size={17} />
+                    <span>Research Analytics</span>
+                    <ArrowRight size={15} />
+                  </div>
+                </div>
+
+                <div className="visual-card-footer">
+                  <span className="visual-status-dot" />
+                  Your Research Workspace
+                </div>
 
               </div>
 
-              <h3>{tool.title}</h3>
+              <div className="floating-card floating-card-top">
+                <div className="floating-icon cyan">
+                  <FileSearch size={20} />
+                </div>
 
-              <p>{tool.description}</p>
+                <div>
+                  <strong>Paper Analysis</strong>
+                  <small>Understand research faster</small>
+                </div>
+              </div>
 
-              <Link to="/register">
-                Explore Tool <span>→</span>
+              <div className="floating-card floating-card-bottom">
+                <div className="floating-icon purple">
+                  <Lightbulb size={20} />
+                </div>
+
+                <div>
+                  <strong>Research Insights</strong>
+                  <small>Explore new possibilities</small>
+                </div>
+              </div>
+
+            </div>
+          </section>
+        )}
+
+        {/* CAPABILITIES */}
+
+        {activeTab === "capabilities" && (
+          <section className="landing-section tab-section">
+
+            <SectionHeading
+              eyebrow="PLATFORM CAPABILITIES"
+              title="A complete toolkit for"
+              highlight="academic research."
+              description="Explore the dedicated tools that support each stage of your research process."
+            />
+
+            <div className="landing-tools-grid">
+
+              {capabilities.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <article
+                    className="landing-tool-card"
+                    key={item.number}
+                  >
+                    <div className="tool-card-top">
+                      <div className="landing-tool-icon">
+                        <Icon size={25} />
+                      </div>
+
+                      <span>{item.number}</span>
+                    </div>
+
+                    <span className="tool-tag">
+                      {item.tag}
+                    </span>
+
+                    <h3>{item.title}</h3>
+
+                    <p>{item.description}</p>
+
+                    <Link
+                      to="/register"
+                      className="tool-card-link"
+                    >
+                      Explore Platform
+                      <ArrowRight size={15} />
+                    </Link>
+                  </article>
+                );
+              })}
+
+            </div>
+
+            <div className="tab-bottom-note">
+              <Sparkles size={18} />
+
+              <span>
+                One connected workspace to move from finding
+                papers to organizing research knowledge.
+              </span>
+            </div>
+
+          </section>
+        )}
+
+        {/* WORKFLOW */}
+
+        {activeTab === "workflow" && (
+          <section className="landing-section workflow-section tab-section">
+
+            <SectionHeading
+              eyebrow="HOW IT WORKS"
+              title="A clearer path from"
+              highlight="question to insight."
+              description="Move through a focused research workflow, one step at a time."
+            />
+
+            <div className="workflow-grid">
+
+              {workflowSteps.map((step) => {
+                const Icon = step.icon;
+
+                return (
+                  <article
+                    className="workflow-card"
+                    key={step.number}
+                  >
+                    <div className="workflow-card-top">
+                      <span className="workflow-number">
+                        {step.number}
+                      </span>
+
+                      <Icon size={24} />
+                    </div>
+
+                    <h3>{step.title}</h3>
+
+                    <p>{step.description}</p>
+                  </article>
+                );
+              })}
+
+            </div>
+
+            <div className="workflow-summary">
+
+              <div className="workflow-summary-icon">
+                <Workflow size={25} />
+              </div>
+
+              <div>
+                <h3>
+                  Your research, organized from start to finish.
+                </h3>
+
+                <p>
+                  Each step connects with the next, helping you
+                  keep your research activity in one place.
+                </p>
+              </div>
+
+            </div>
+
+          </section>
+        )}
+
+        {/* WHY US */}
+
+        {activeTab === "why-us" && (
+          <section className="landing-section tab-section advantages-section">
+
+            <div className="advantages-layout">
+
+              <div className="advantages-intro">
+
+                <span className="landing-eyebrow">
+                  WHY RESEARCH NAVIGATOR
+                </span>
+
+                <h1>
+                  Built around
+                  <br />
+                  <span>your research process.</span>
+                </h1>
+
+                <p>
+                  Research involves more than finding papers.
+                  It requires understanding information,
+                  identifying connections and organizing
+                  knowledge. Research Navigator brings these
+                  activities into one workspace.
+                </p>
+
+                <Link
+                  to="/register"
+                  className="advantages-button"
+                >
+                  Start Exploring
+                  <ArrowRight size={17} />
+                </Link>
+
+              </div>
+
+              <div className="advantages-grid">
+
+                {advantages.map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <article
+                      className="advantage-card"
+                      key={item.title}
+                    >
+                      <div className="advantage-icon">
+                        <Icon size={23} />
+                      </div>
+
+                      <h3>{item.title}</h3>
+
+                      <p>{item.description}</p>
+                    </article>
+                  );
+                })}
+
+              </div>
+
+            </div>
+
+          </section>
+        )}
+
+        {/* ABOUT */}
+
+        {activeTab === "about" && (
+          <section className="landing-section tab-section about-section">
+
+            <div className="about-panel">
+
+              <div className="about-icon">
+                <GraduationCap size={34} />
+              </div>
+
+              <span className="landing-eyebrow">
+                ABOUT THE PLATFORM
+              </span>
+
+              <h1>
+                Make research
+                <br />
+                <span>more connected.</span>
+              </h1>
+
+              <p>
+                AI Research Navigator is an academic research
+                workspace designed to bring literature discovery,
+                paper analysis, research analytics and personal
+                paper organization together. It aims to make the
+                research journey clearer and more manageable
+                for students and researchers.
+              </p>
+
+              <div className="about-pill-row">
+                <span>
+                  <Compass size={16} />
+                  Discover literature
+                </span>
+
+                <span>
+                  <BrainCircuit size={16} />
+                  Understand papers
+                </span>
+
+                <span>
+                  <Library size={16} />
+                  Organize knowledge
+                </span>
+              </div>
+
+              <Link
+                to="/register"
+                className="landing-signup about-cta"
+              >
+                Get Started
+                <ArrowRight size={16} />
               </Link>
 
             </div>
 
-          ))}
+            <div className="about-side-card">
 
-        </div>
+              <div className="about-side-top">
+                <Target size={21} />
+                <span>OUR FOCUS</span>
+              </div>
 
-      </section>
+              <h3>
+                Less scattered research. More meaningful progress.
+              </h3>
 
-      {/* ================================= */}
-      {/* FEATURES */}
-      {/* ================================= */}
-
-      <section
-        className="landing-section features-section"
-        id="features"
-      >
-
-        <div className="landing-section-heading">
-
-          <span className="landing-eyebrow">
-            WHY RESEARCH NAVIGATOR
-          </span>
-
-          <h2>
-            Built for the
-            <span> Modern Researcher.</span>
-          </h2>
-
-          <p>
-            Everything comes together in one intelligent
-            academic research environment.
-          </p>
-
-        </div>
-
-        <div className="landing-features-grid">
-
-          {features.map((feature) => (
-
-            <div
-              className="landing-feature-card"
-              key={feature.title}
-            >
-
-              <span className="feature-icon">
-                {feature.icon}
-              </span>
-
-              <h3>{feature.title}</h3>
-
-              <p>{feature.description}</p>
+              <p>
+                A single place to explore academic work, reflect
+                on findings and keep useful resources close
+                at hand.
+              </p>
 
             </div>
 
-          ))}
+          </section>
+        )}
 
-        </div>
+      </div>
 
-      </section>
-
-      {/* ================================= */}
-      {/* HOW IT WORKS */}
-      {/* ================================= */}
-
-      <section
-        className="landing-section workflow-section"
-        id="how-it-works"
-      >
-
-        <div className="landing-section-heading">
-
-          <span className="landing-eyebrow">
-            SIMPLE RESEARCH WORKFLOW
-          </span>
-
-          <h2>
-            From Discovery to
-            <span> Innovation.</span>
-          </h2>
-
-          <p>
-            Four simple steps to make your research
-            workflow more organized and productive.
-          </p>
-
-        </div>
-
-        <div className="workflow-grid">
-
-          {steps.map((step) => (
-
-            <div
-              className="workflow-card"
-              key={step.number}
-            >
-
-              <span className="workflow-number">
-                {step.number}
-              </span>
-
-              <h3>{step.title}</h3>
-
-              <p>{step.description}</p>
-
-            </div>
-
-          ))}
-
-        </div>
-
-      </section>
-
-      {/* ================================= */}
-      {/* ABOUT */}
-      {/* ================================= */}
-
-      <section
-        className="landing-about-section"
-        id="about"
-      >
-
-        <div className="about-content">
-
-          <span className="landing-eyebrow">
-            ABOUT THE PLATFORM
-          </span>
-
-          <h2>
-            Making Academic Research
-            <span> More Intelligent.</span>
-          </h2>
-
-          <p>
-            AI Research Navigator brings research discovery,
-            paper analysis, AI-powered intelligence and
-            research organization into a unified platform.
-            It is designed to help students, researchers
-            and academics work more efficiently.
-          </p>
-
-          <Link
-            to="/register"
-            className="landing-about-button"
-          >
-            Start Your Research Journey →
-          </Link>
-
-        </div>
-
-        <div className="about-decoration">
-
-          <div className="about-decoration-icon">✧</div>
-
-          <span>AI</span>
-
-          <strong>Research Intelligence</strong>
-
-        </div>
-
-      </section>
-
-      {/* ================================= */}
-      {/* FINAL CTA */}
-      {/* ================================= */}
-
-      <section className="landing-cta">
-
-        <span className="landing-eyebrow">
-          YOUR NEXT RESEARCH JOURNEY STARTS HERE
-        </span>
-
-        <h2>
-          Turn Research Into
-          <span> Discovery.</span>
-        </h2>
-
-        <p>
-          Explore academic knowledge and make
-          your research workflow smarter.
-        </p>
-
-        <Link to="/register">
-          Get Started for Free <span>→</span>
-        </Link>
-
-      </section>
-
-      {/* ================================= */}
       {/* FOOTER */}
-      {/* ================================= */}
 
       <footer className="landing-footer">
 
         <div className="footer-main">
-
-          {/* FOOTER BRAND */}
 
           <div className="footer-brand">
 
             <Link
               to="/"
               className="landing-brand"
+              onClick={() => selectTab("home")}
             >
               <BrandLogo />
             </Link>
 
             <p>
-              Your intelligent companion for academic
-              research, discovery and innovation.
+              An intelligent academic research environment
+              designed to support discovery, analysis and
+              organization.
             </p>
 
           </div>
 
-          {/* PLATFORM */}
-
           <div className="footer-column">
 
-            <h4>Platform</h4>
+            <h4>Explore</h4>
 
-            <a href="#tools">Research Tools</a>
-
-            <a href="#features">Features</a>
-
-            <a href="#how-it-works">How It Works</a>
+            {navigationTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => selectTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
 
           </div>
 
-          {/* COMPANY */}
-
           <div className="footer-column">
 
-            <h4>Company</h4>
+            <h4>Account</h4>
 
-            <a href="#about">About Us</a>
-
-            <a href="mailto:contact@airesearchnavigator.com">
-              Contact
-            </a>
-
-          </div>
-
-          {/* GET STARTED */}
-
-          <div className="footer-column">
-
-            <h4>Get Started</h4>
-
-            <Link to="/login">
-              Login
-            </Link>
-
-            <Link to="/register">
-              Create Account
-            </Link>
+            <Link to="/login">Sign In</Link>
+            <Link to="/register">Create Account</Link>
 
           </div>
 
         </div>
-
-        {/* FOOTER BOTTOM */}
 
         <div className="footer-bottom">
 
@@ -735,8 +800,6 @@ function LandingPage() {
 
       </footer>
 
-    </div>
+    </main>
   );
 }
-
-export default LandingPage;

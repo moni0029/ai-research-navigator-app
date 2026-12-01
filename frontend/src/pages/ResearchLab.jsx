@@ -3,10 +3,45 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../services/api";
 
+const TABS = [
+  {
+    id: "assistant",
+    icon: "📄",
+    label: "Research Assistant",
+    hint: "Analyze research PDFs",
+  },
+  {
+    id: "comparison",
+    icon: "⚖️",
+    label: "Paper Comparison",
+    hint: "Compare research papers",
+  },
+  {
+    id: "gaps",
+    icon: "🎯",
+    label: "Research Gaps",
+    hint: "Discover opportunities",
+  },
+  {
+    id: "literature",
+    icon: "📚",
+    label: "Literature Review",
+    hint: "Generate literature reviews",
+  },
+  {
+    id: "workspace",
+    icon: "📊",
+    label: "Workspace",
+    hint: "Research overview",
+  },
+];
+
 function ResearchLab() {
-  // ---------------------------------------------------------
-  // State
-  // ---------------------------------------------------------
+  // =========================================================
+  // STATE MANAGEMENT
+  // =========================================================
+
+  const [activeTab, setActiveTab] = useState("assistant");
 
   const [savedPapers, setSavedPapers] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -20,49 +55,108 @@ function ResearchLab() {
   const [literatureReview, setLiteratureReview] = useState("");
   const [reviewLoading, setReviewLoading] = useState(false);
 
-  // PDF research assistant
+  // PDF assistant
+
   const [pdfFile, setPdfFile] = useState(null);
   const [pdfData, setPdfData] = useState(null);
   const [pdfUploading, setPdfUploading] = useState(false);
+
   const [pdfQuestion, setPdfQuestion] = useState("");
   const [pdfAnswer, setPdfAnswer] = useState(null);
   const [pdfAsking, setPdfAsking] = useState(false);
+
   const [pdfError, setPdfError] = useState("");
 
-  const downloadResearchNote = () => {
-    if (!pdfAnswer?.answer) return;
+  // =========================================================
+  // LOAD SAVED PAPERS
+  // =========================================================
 
-    const content = [
-      "AI RESEARCH NAVIGATOR — RESEARCH NOTE",
-      `Paper: ${pdfData?.filename || "Uploaded research paper"}`,
-      `Question: ${pdfAnswer.question || pdfQuestion}`,
-      "",
-      "AI ANSWER",
-      pdfAnswer.answer,
-      "",
-      `Source pages supplied: ${(pdfAnswer.source_pages || []).join(", ") || "Not provided"}`,
-      "",
-      "Note: Verify interpretations and page references against the original paper.",
-    ].join("\\n");
+  useEffect(() => {
+    const saved = localStorage.getItem("savedPapers");
 
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "research-note.txt";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+
+        setSavedPapers(
+          Array.isArray(parsed) ? parsed : []
+        );
+      } catch (error) {
+        console.error("Unable to load saved papers:", error);
+        setSavedPapers([]);
+      }
+    }
+  }, []);
+
+  // =========================================================
+  // HELPER FUNCTIONS
+  // =========================================================
+
+  const formatAuthors = (authors) => {
+    if (!authors) return "Unknown";
+
+    if (Array.isArray(authors)) {
+      return authors.join(", ");
+    }
+
+    return String(authors);
   };
 
-  // ---------------------------------------------------------
-  // PDF Research Assistant
-  // ---------------------------------------------------------
+  const getPaperTitle = (paper) => {
+    return paper.title || "Untitled Paper";
+  };
+
+  const isPaperSelected = (paper) => {
+    return selected.some(
+      (item) => item.title === paper.title
+    );
+  };
+
+  // =========================================================
+  // PAPER SELECTION
+  // =========================================================
+
+  const togglePaper = (paper) => {
+    const exists = isPaperSelected(paper);
+
+    if (exists) {
+      setSelected((previous) =>
+        previous.filter(
+          (item) => item.title !== paper.title
+        )
+      );
+
+      return;
+    }
+
+    if (selected.length >= 5) {
+      alert("You can select a maximum of 5 papers.");
+      return;
+    }
+
+    setSelected((previous) => [
+      ...previous,
+      paper,
+    ]);
+  };
+
+  // =========================================================
+  // PDF RESEARCH ASSISTANT
+  // =========================================================
 
   const uploadResearchPDF = async () => {
     if (!pdfFile) {
       setPdfError("Please choose a PDF file first.");
+      return;
+    }
+
+    if (pdfFile.type !== "application/pdf") {
+      setPdfError("Please upload a valid PDF file.");
+      return;
+    }
+
+    if (pdfFile.size > 10 * 1024 * 1024) {
+      setPdfError("PDF size must not exceed 10 MB.");
       return;
     }
 
@@ -73,38 +167,57 @@ function ResearchLab() {
 
     try {
       const formData = new FormData();
+
       formData.append("file", pdfFile);
 
       const response = await fetch(
         `${API_BASE_URL}/research-assistant/upload`,
-        { method: "POST", body: formData }
+        {
+          method: "POST",
+          body: formData,
+        }
       );
 
       const data = await response.json();
+
       if (!response.ok) {
-        throw new Error(data.detail || `Upload failed (${response.status}).`);
+        throw new Error(
+          data.detail || `Upload failed (${response.status}).`
+        );
       }
 
       if (!Array.isArray(data.pages) || data.pages.length === 0) {
-        throw new Error("The PDF was uploaded, but no readable page text was returned.");
+        throw new Error(
+          "No readable text was extracted from the PDF."
+        );
       }
 
       setPdfData(data);
+
     } catch (error) {
       console.error("PDF upload error:", error);
-      setPdfError(error.message || "Unable to upload the PDF. Check that the backend is running.");
+
+      setPdfError(
+        error.message || "Unable to upload PDF."
+      );
+
     } finally {
       setPdfUploading(false);
     }
   };
 
+  // =========================================================
+  // ASK AI ABOUT PDF
+  // =========================================================
+
   const askAboutResearchPDF = async (event) => {
     event.preventDefault();
 
     if (!pdfData?.pages?.length) {
-      setPdfError("Upload a research paper before asking a question.");
+      setPdfError("Upload a research paper first.");
       return;
     }
+
     if (!pdfQuestion.trim()) {
       setPdfError("Please enter a question.");
       return;
@@ -119,7 +232,11 @@ function ResearchLab() {
         `${API_BASE_URL}/research-assistant/ask`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
           body: JSON.stringify({
             pages: pdfData.pages,
             question: pdfQuestion.trim(),
@@ -128,101 +245,89 @@ function ResearchLab() {
       );
 
       const data = await response.json();
+
       if (!response.ok) {
-        throw new Error(data.detail || `Question request failed (${response.status}).`);
+        throw new Error(
+          data.detail ||
+          `Question request failed (${response.status}).`
+        );
       }
 
       setPdfAnswer(data);
+
     } catch (error) {
       console.error("PDF question error:", error);
-      setPdfError(error.message || "Unable to answer this question. Check the backend and AI service.");
+
+      setPdfError(
+        error.message || "Unable to answer your question."
+      );
+
     } finally {
       setPdfAsking(false);
     }
   };
 
-  // ---------------------------------------------------------
-  // Load Saved Papers
-  // ---------------------------------------------------------
+  // =========================================================
+  // DOWNLOAD RESEARCH NOTE
+  // =========================================================
 
-  useEffect(() => {
-    const saved = localStorage.getItem("savedPapers");
+  const downloadResearchNote = () => {
+    if (!pdfAnswer?.answer) return;
 
-    if (saved) {
-      try {
-        const parsedPapers = JSON.parse(saved);
+    const content = [
+      "AI RESEARCH NAVIGATOR — RESEARCH NOTE",
 
-        setSavedPapers(
-          Array.isArray(parsedPapers)
-            ? parsedPapers
-            : []
-        );
-      } catch (error) {
-        console.error(
-          "Unable to load saved papers:",
-          error
-        );
+      `Paper: ${pdfData?.filename || "Research Paper"}`,
 
-        setSavedPapers([]);
+      `Question: ${pdfAnswer.question || pdfQuestion}`,
+
+      "",
+
+      "AI ANSWER",
+
+      pdfAnswer.answer,
+
+      "",
+
+      `Source Pages: ${
+        (pdfAnswer.source_pages || []).join(", ") || "Not provided"
+      }`,
+
+      "",
+
+      "Verify interpretations against the original paper.",
+    ].join("\n");
+
+    const blob = new Blob(
+      [content],
+      {
+        type: "text/plain;charset=utf-8",
       }
-    }
-  }, []);
-
-  // ---------------------------------------------------------
-  // Helper
-  // ---------------------------------------------------------
-
-  const formatAuthors = (authors) => {
-    if (!authors) {
-      return "Unknown";
-    }
-
-    if (Array.isArray(authors)) {
-      return authors.join(", ");
-    }
-
-    return String(authors);
-  };
-
-  // ---------------------------------------------------------
-  // Select / Unselect Paper
-  // ---------------------------------------------------------
-
-  const togglePaper = (paper) => {
-    const exists = selected.some(
-      (item) => item.title === paper.title
     );
 
-    if (exists) {
-      setSelected(
-        selected.filter(
-          (item) => item.title !== paper.title
-        )
-      );
-    } else {
-      if (selected.length >= 5) {
-        alert(
-          "You can compare a maximum of 5 papers."
-        );
-        return;
-      }
+    const url = URL.createObjectURL(blob);
 
-      setSelected([
-        ...selected,
-        paper
-      ]);
-    }
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "research-note.txt";
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    URL.revokeObjectURL(url);
   };
 
-  // ---------------------------------------------------------
-  // Compare Papers
-  // ---------------------------------------------------------
+  // =========================================================
+  // COMPARE PAPERS
+  // =========================================================
 
   const comparePapers = async () => {
     if (selected.length < 2) {
-      alert(
-        "Please select at least 2 papers."
-      );
+      alert("Please select at least 2 papers.");
       return;
     }
 
@@ -245,7 +350,7 @@ function ResearchLab() {
 
       if (!response.ok) {
         throw new Error(
-          "Comparison request failed."
+          `Comparison failed (${response.status}).`
         );
       }
 
@@ -254,13 +359,11 @@ function ResearchLab() {
       setComparison(data);
 
     } catch (error) {
-      console.error(
-        "Comparison error:",
-        error
-      );
+      console.error("Comparison error:", error);
 
       alert(
-        "Unable to compare papers. Make sure the backend is running."
+        error.message ||
+        "Unable to compare papers. Check the backend."
       );
 
     } finally {
@@ -268,15 +371,13 @@ function ResearchLab() {
     }
   };
 
-  // ---------------------------------------------------------
-  // Research Gap Analysis
-  // ---------------------------------------------------------
+  // =========================================================
+  // GENERATE RESEARCH GAPS
+  // =========================================================
 
   const generateResearchGap = async () => {
     if (selected.length < 1) {
-      alert(
-        "Please select at least 1 paper."
-      );
+      alert("Please select at least one paper.");
       return;
     }
 
@@ -293,11 +394,7 @@ Title:
 ${paper.title || "Unknown"}
 
 Authors:
-${
-  Array.isArray(paper.authors)
-    ? paper.authors.join(", ")
-    : paper.authors || "Unknown"
-}
+${formatAuthors(paper.authors)}
 
 Abstract:
 ${
@@ -326,25 +423,21 @@ ${
 
       if (!response.ok) {
         throw new Error(
-          `Research gap request failed: ${response.status}`
+          `Research gap request failed (${response.status}).`
         );
       }
 
       const data = await response.json();
 
       setResearchGap(
-        data.gap ||
-        "No research gap was generated."
+        data.gap || "No research gap was generated."
       );
 
     } catch (error) {
-      console.error(
-        "Research Gap error:",
-        error
-      );
+      console.error("Research gap error:", error);
 
       alert(
-        "Unable to generate research gaps. Make sure the backend is running."
+        "Unable to generate research gaps. Check the backend."
       );
 
     } finally {
@@ -352,15 +445,13 @@ ${
     }
   };
 
-  // ---------------------------------------------------------
-  // Generate AI Literature Review
-  // ---------------------------------------------------------
+  // =========================================================
+  // GENERATE LITERATURE REVIEW
+  // =========================================================
 
   const generateLiteratureReview = async () => {
     if (selected.length < 2) {
-      alert(
-        "Please select at least 2 papers."
-      );
+      alert("Please select at least 2 papers.");
       return;
     }
 
@@ -383,7 +474,7 @@ ${
 
       if (!response.ok) {
         throw new Error(
-          `Literature review request failed: ${response.status}`
+          `Literature review failed (${response.status}).`
         );
       }
 
@@ -395,13 +486,10 @@ ${
       );
 
     } catch (error) {
-      console.error(
-        "Literature review error:",
-        error
-      );
+      console.error("Literature review error:", error);
 
       alert(
-        "Unable to generate literature review. Make sure the backend is running and the AI service is available."
+        "Unable to generate literature review. Check the backend."
       );
 
     } finally {
@@ -409,33 +497,28 @@ ${
     }
   };
 
-  // ---------------------------------------------------------
-  // Download Literature Review as Markdown
-  // ---------------------------------------------------------
+  // =========================================================
+  // DOWNLOAD LITERATURE REVIEW - MARKDOWN
+  // =========================================================
 
   const downloadMarkdown = () => {
     if (!literatureReview) {
-      alert(
-        "Please generate a literature review first."
-      );
+      alert("Generate a literature review first.");
       return;
     }
 
-    const selectedTitles = selected
-      .map(
-        (paper) =>
-          paper.title ||
-          "Untitled Paper"
-      )
-      .join(", ");
+    const titles = selected
+      .map((paper) => getPaperTitle(paper))
+      .join("\n\n");
 
-    const reportContent = `# AI Research Literature Review
+    const content = `
+# AI Research Literature Review
 
 Generated by AI Research Navigator
 
 ## Selected Papers
 
-${selectedTitles}
+${titles}
 
 ---
 
@@ -447,52 +530,73 @@ Generated using AI Research Navigator.
 `;
 
     const blob = new Blob(
-      [reportContent],
+      [content],
       {
         type: "text/markdown;charset=utf-8",
       }
     );
 
-    const url =
-      URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
 
-    const link =
-      document.createElement("a");
+    const link = document.createElement("a");
 
     link.href = url;
-
-    link.download =
-      "AI-Research-Literature-Review.md";
+    link.download = "AI-Research-Literature-Review.md";
 
     document.body.appendChild(link);
 
     link.click();
 
-    document.body.removeChild(link);
+    link.remove();
 
     URL.revokeObjectURL(url);
   };
 
-  // ---------------------------------------------------------
-  // Export Literature Review as PDF
-  // ---------------------------------------------------------
+  // =========================================================
+  // EXPORT LITERATURE REVIEW - PDF
+  // =========================================================
 
   const exportPDF = () => {
     if (!literatureReview) {
-      alert(
-        "Please generate a literature review first."
-      );
+      alert("Generate a literature review first.");
       return;
     }
 
-    const selectedTitles = selected
-      .map((paper, index) => {
-        return `${index + 1}. ${
-          paper.title ||
-          "Untitled Paper"
-        }`;
+    const escapeHTML = (value) =>
+      String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char]);
+
+    const formattedReview = literatureReview
+      .split("\n")
+      .map((line) => {
+        const trimmed = line.trim();
+
+        if (!trimmed) return "";
+
+        if (trimmed.startsWith("### ")) {
+          return `<h3>${escapeHTML(trimmed.slice(4))}</h3>`;
+        }
+
+        if (trimmed.startsWith("## ")) {
+          return `<h2>${escapeHTML(trimmed.slice(3))}</h2>`;
+        }
+
+        if (trimmed.startsWith("# ")) {
+          return `<h1>${escapeHTML(trimmed.slice(2))}</h1>`;
+        }
+
+        if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+          return `<p>• ${escapeHTML(trimmed.slice(2))}</p>`;
+        }
+
+        return `<p>${escapeHTML(trimmed)}</p>`;
       })
-      .join("<br>");
+      .join("");
 
     const printWindow = window.open(
       "",
@@ -501,96 +605,47 @@ Generated using AI Research Navigator.
     );
 
     if (!printWindow) {
-      alert(
-        "Please allow pop-ups in your browser to export the PDF."
-      );
+      alert("Allow pop-ups to export the PDF.");
       return;
     }
 
-    const formattedReview =
-      literatureReview
-        .replace(
-          /^### (.*)$/gm,
-          "<h3>$1</h3>"
-        )
-        .replace(
-          /^## (.*)$/gm,
-          "<h2>$1</h2>"
-        )
-        .replace(
-          /^# (.*)$/gm,
-          "<h1>$1</h1>"
-        )
-        .replace(
-          /\*\*(.*?)\*\*/g,
-          "<strong>$1</strong>"
-        )
-        .replace(
-          /\n\n/g,
-          "</p><p>"
-        )
-        .replace(
-          /\n/g,
-          "<br>"
-        );
+    const paperTitles = selected
+      .map((paper, index) =>
+        `${index + 1}. ${escapeHTML(getPaperTitle(paper))}`
+      )
+      .join("<br>");
 
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
-
       <head>
-
-        <title>
-          AI Research Literature Review
-        </title>
-
+        <title>AI Research Literature Review</title>
         <meta charset="UTF-8">
 
         <style>
-
           body {
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: Arial, sans-serif;
             max-width: 850px;
-            margin: 50px auto;
-            padding: 0 40px;
+            margin: 40px auto;
+            padding: 30px;
             color: #222;
             line-height: 1.7;
           }
 
           h1 {
             color: #111827;
-            font-size: 30px;
-            margin-bottom: 10px;
+            font-size: 28px;
           }
 
           h2 {
-            color: #1f2937;
             margin-top: 30px;
+            color: #1e40af;
             border-bottom: 1px solid #ddd;
-            padding-bottom: 6px;
           }
 
           h3 {
-            color: #374151;
             margin-top: 20px;
-          }
-
-          p {
-            font-size: 15px;
-          }
-
-          .header {
-            text-align: center;
-            margin-bottom: 40px;
-          }
-
-          .header h1 {
-            margin-bottom: 5px;
-          }
-
-          .subtitle {
-            color: #6b7280;
-            font-size: 14px;
+            color: #374151;
           }
 
           .papers {
@@ -600,158 +655,108 @@ Generated using AI Research Navigator.
             margin-bottom: 30px;
           }
 
-          .papers h2 {
-            border: none;
-            margin-top: 0;
-          }
-
-          .review {
-            text-align: justify;
+          .header {
+            text-align: center;
+            margin-bottom: 35px;
           }
 
           .footer {
-            margin-top: 50px;
-            padding-top: 15px;
+            margin-top: 40px;
             border-top: 1px solid #ddd;
-            color: #6b7280;
-            font-size: 12px;
+            padding-top: 15px;
             text-align: center;
+            color: #777;
           }
 
           @media print {
-
             body {
-              margin: 20px;
+              margin: 15px;
               padding: 0;
             }
-
-            .no-print {
-              display: none;
-            }
-
           }
-
         </style>
-
       </head>
 
       <body>
 
         <div class="header">
-
-          <h1>
-            AI Research Literature Review
-          </h1>
-
-          <div class="subtitle">
-            AI Research Navigator
-          </div>
-
+          <h1>AI Research Literature Review</h1>
+          <p>AI Research Navigator</p>
         </div>
 
         <div class="papers">
-
-          <h2>
-            Selected Research Papers
-          </h2>
-
-          ${selectedTitles}
-
+          <h2>Selected Research Papers</h2>
+          ${paperTitles}
         </div>
 
         <div class="review">
-
-          <p>
-            ${formattedReview}
-          </p>
-
+          ${formattedReview}
         </div>
 
         <div class="footer">
-
           Generated using AI Research Navigator
-
         </div>
 
         <script>
-
           window.onload = function() {
             window.print();
           };
-
         </script>
 
       </body>
-
       </html>
     `);
 
     printWindow.document.close();
   };
-// ---------------------------------------------------------
-// Format Research Gap Markdown
-// ---------------------------------------------------------
 
-const renderResearchGap = (text) => {
-  if (!text) {
-    return null;
-  }
+  // =========================================================
+  // RENDER RESEARCH GAP MARKDOWN
+  // =========================================================
 
-  return text
-    .split("\n")
-    .map((line, index) => {
+  const renderResearchGap = (text) => {
+    if (!text) return null;
+
+    return text.split("\n").map((line, index) => {
       const trimmed = line.trim();
 
-      // Empty line
       if (!trimmed) {
-        return (
-          <div
-            key={index}
-            className="h-3"
-          />
-        );
+        return <div key={index} className="h-3" />;
       }
 
-      // Main heading: # Heading
-      if (
-        trimmed.startsWith("# ") &&
-        !trimmed.startsWith("## ")
-      ) {
-        return (
-          <h2
-            key={index}
-            className="text-3xl font-bold text-cyan-400 mt-6 mb-4"
-          >
-            {trimmed.substring(2)}
-          </h2>
-        );
-      }
-
-      // Section heading: ## Heading
-      if (trimmed.startsWith("## ")) {
-        return (
-          <h3
-            key={index}
-            className="text-2xl font-bold text-purple-400 mt-7 mb-3"
-          >
-            {trimmed.substring(3)}
-          </h3>
-        );
-      }
-
-      // Subheading: ### Heading
       if (trimmed.startsWith("### ")) {
         return (
           <h4
             key={index}
-            className="text-xl font-bold text-cyan-300 mt-5 mb-2"
+            className="mt-5 mb-2 text-xl font-bold text-cyan-300"
           >
-            {trimmed.substring(4)}
+            {trimmed.slice(4)}
           </h4>
         );
       }
 
-      // Bullet point: * text
+      if (trimmed.startsWith("## ")) {
+        return (
+          <h3
+            key={index}
+            className="mt-7 mb-3 text-2xl font-bold text-purple-400"
+          >
+            {trimmed.slice(3)}
+          </h3>
+        );
+      }
+
+      if (trimmed.startsWith("# ")) {
+        return (
+          <h2
+            key={index}
+            className="mt-6 mb-4 text-3xl font-bold text-cyan-400"
+          >
+            {trimmed.slice(2)}
+          </h2>
+        );
+      }
+
       if (
         trimmed.startsWith("* ") ||
         trimmed.startsWith("- ")
@@ -759,1076 +764,1256 @@ const renderResearchGap = (text) => {
         return (
           <div
             key={index}
-            className="flex gap-3 mb-3 text-gray-300 leading-7"
+            className="mb-3 flex gap-3 leading-7 text-gray-300"
           >
-            <span className="text-orange-400 font-bold">
-              •
-            </span>
-
-            <span>
-              {trimmed.substring(2)}
-            </span>
+            <span className="font-bold text-orange-400">•</span>
+            <span>{trimmed.slice(2)}</span>
           </div>
         );
       }
 
-      // Numbered list: 1. text
-      if (/^\d+\.\s/.test(trimmed)) {
-        const match = trimmed.match(
-          /^(\d+)\.\s(.+)$/
-        );
+      const numbered = trimmed.match(/^(\d+)\.\s(.+)$/);
 
+      if (numbered) {
         return (
           <div
             key={index}
-            className="flex gap-3 mb-3 text-gray-300 leading-7"
+            className="mb-3 flex gap-3 leading-7 text-gray-300"
           >
-            <span className="text-cyan-400 font-bold">
-              {match[1]}.
+            <span className="font-bold text-cyan-400">
+              {numbered[1]}.
             </span>
 
-            <span>
-              {match[2]}
-            </span>
+            <span>{numbered[2]}</span>
           </div>
         );
       }
 
-      // Normal paragraph
       return (
         <p
           key={index}
-          className="text-gray-300 leading-8 mb-3"
+          className="mb-3 leading-8 text-gray-300"
         >
           {trimmed}
         </p>
       );
     });
-};
-  // ---------------------------------------------------------
-  // Main UI
-  // ---------------------------------------------------------
+  };
+
+  // =========================================================
+  // REUSABLE PAPER SELECTION PANEL
+  // =========================================================
+
+  const renderPaperSelection = () => (
+    <section className="rounded-2xl border border-slate-700 bg-slate-900 p-6 md:p-8">
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+
+        <div>
+          <h2 className="text-2xl font-bold text-cyan-300">
+            📚 Select Research Papers
+          </h2>
+
+          <p className="mt-2 text-slate-400">
+            Select papers from your saved collection.
+          </p>
+        </div>
+
+        <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 font-bold text-cyan-300">
+          {selected.length}/5 Selected
+        </span>
+
+      </div>
+
+      {savedPapers.length === 0 ? (
+
+        <div className="rounded-xl border border-slate-700 bg-slate-950 p-10 text-center">
+
+          <div className="mb-4 text-5xl">📭</div>
+
+          <h3 className="text-xl font-bold text-white">
+            No Saved Papers
+          </h3>
+
+          <p className="mt-3 text-slate-400">
+            Save research papers from Discover Research first.
+          </p>
+
+          <Link
+            to="/discover"
+            className="mt-5 inline-block rounded-lg bg-cyan-500 px-5 py-3 font-bold text-slate-950 transition hover:bg-cyan-400"
+          >
+            Discover Papers →
+          </Link>
+
+        </div>
+
+      ) : (
+
+        <div className="space-y-3">
+
+          {savedPapers.map((paper, index) => {
+            const isSelected = isPaperSelected(paper);
+
+            return (
+              <div
+                key={paper.id || paper.title || index}
+                onClick={() => togglePaper(paper)}
+                className={`cursor-pointer rounded-xl border p-5 transition ${
+                  isSelected
+                    ? "border-cyan-400 bg-cyan-400/10"
+                    : "border-slate-700 bg-slate-950 hover:border-slate-500"
+                }`}
+              >
+
+                <div className="flex items-start gap-4">
+
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => togglePaper(paper)}
+                    onClick={(event) => event.stopPropagation()}
+                    className="mt-2 h-5 w-5 accent-cyan-400"
+                  />
+
+                  <div className="min-w-0 flex-1">
+
+                    <h3 className="text-lg font-bold text-cyan-300">
+                      {getPaperTitle(paper)}
+                    </h3>
+
+                    <p className="mt-2 text-sm text-slate-400">
+                      {formatAuthors(paper.authors)}
+                    </p>
+
+                    <p className="mt-2 text-xs text-slate-500">
+                      Published: {paper.published || "Unknown"}
+                    </p>
+
+                  </div>
+
+                  {isSelected && (
+                    <span className="text-xl text-cyan-400">
+                      ✓
+                    </span>
+                  )}
+
+                </div>
+
+              </div>
+            );
+          })}
+
+        </div>
+
+      )}
+
+      {selected.length > 0 && (
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+
+          <p className="text-sm text-slate-400">
+            {selected.length} paper(s) selected for analysis.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setSelected([])}
+            className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
+          >
+            Clear Selection
+          </button>
+
+        </div>
+
+      )}
+
+    </section>
+  );
+
+  // =========================================================
+  // MAIN UI
+  // =========================================================
 
   return (
-    <div className="research-lab-page min-h-screen bg-slate-950 text-white p-10">
 
-      <div className="max-w-7xl mx-auto">
+    <main className="research-lab-page min-h-screen bg-slate-950 p-5 text-white md:p-10">
 
-        {/* =================================================
+      <div className="mx-auto max-w-7xl">
+
+        {/* ===================================================
             HEADER
-        ================================================= */}
+        =================================================== */}
 
-        <div className="relative mb-10 overflow-hidden rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 p-7 shadow-2xl shadow-cyan-950/20 md:p-10">
+        <header className="relative mb-8 overflow-hidden rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/50 p-7 shadow-2xl md:p-10">
+
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-blue-500/10 blur-3xl" />
 
           <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-start">
+
             <div className="max-w-3xl">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
-                AI-powered research workspace
+
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 text-xs font-bold uppercase tracking-widest text-cyan-200">
+
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+
+                AI Powered Research Workspace
+
               </div>
-              <h1 className="text-4xl font-black tracking-tight text-white md:text-5xl">
+
+              <h1 className="text-4xl font-black tracking-tight md:text-5xl">
                 Research <span className="text-cyan-300">Lab</span>
               </h1>
+
               <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300 md:text-lg">
-                Move from reading papers to discovering evidence. Analyze documents,
-                compare studies, and organize literature-review insights in one workspace.
+                Analyze research papers, compare methodologies,
+                discover research gaps, and generate structured
+                literature reviews using AI.
               </p>
-              <div className="mt-6 flex flex-wrap gap-2 text-sm">
-                <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-slate-200">✦ Paper analysis</span>
-                <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-slate-200">⌘ Evidence-led Q&A</span>
-                <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-slate-200">▤ Literature synthesis</span>
+
+              <div className="mt-6 flex flex-wrap gap-2">
+
+                {[
+                  "✦ AI Research",
+                  "⌘ Paper Analysis",
+                  "▤ Literature Synthesis",
+                ].map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-200"
+                  >
+                    {item}
+                  </span>
+                ))}
+
               </div>
+
             </div>
 
             <Link
-  to="/dashboard"
-  className="relative inline-flex shrink-0 items-center justify-center rounded-xl border border-cyan-300/30 bg-cyan-400 px-5 py-3 font-bold text-slate-950 shadow-lg shadow-cyan-900/30 transition hover:-translate-y-0.5 hover:bg-cyan-300"
->
-  ← Back to Dashboard
-</Link>
+              to="/dashboard"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-cyan-400 px-5 py-3 font-bold text-slate-950 shadow-lg transition hover:-translate-y-1 hover:bg-cyan-300"
+            >
+              ← Back to Dashboard
+            </Link>
+
           </div>
+
+          {/* Header statistics */}
 
           <div className="relative mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-4 backdrop-blur">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Workspace</p>
-              <p className="mt-2 text-xl font-bold text-white">Research intelligence</p>
-              <p className="mt-1 text-sm text-slate-400">Explore papers and relationships</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-4 backdrop-blur">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Document assistant</p>
-              <p className="mt-2 text-xl font-bold text-white">PDF + Gemini</p>
-              <p className="mt-1 text-sm text-slate-400">Ask questions grounded in excerpts</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-4 backdrop-blur">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Research workflow</p>
-              <p className="mt-2 text-xl font-bold text-white">Compare · Synthesize</p>
-              <p className="mt-1 text-sm text-slate-400">Build a stronger literature review</p>
-            </div>
-          </div>
-        </div>
 
-        {/* =================================================
-            PDF RESEARCH ASSISTANT
-        ================================================= */}
+            <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Research Collection
+              </p>
 
-        <section className="mb-10 rounded-2xl border border-cyan-500/40 bg-slate-900 p-7 shadow-xl shadow-cyan-950/20">
-          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-            <div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                Document intelligence
-              </div>
-              <h2 className="text-3xl font-bold tracking-tight text-cyan-200">
-                📄 Research Paper Assistant
-              </h2>
-              <p className="mt-2 max-w-2xl leading-6 text-slate-400">
-                Upload a paper, ask a focused question, and inspect the source pages supplied to the AI.
+              <p className="mt-2 text-2xl font-bold text-white">
+                {savedPapers.length}
+              </p>
+
+              <p className="mt-1 text-sm text-slate-400">
+                Saved papers
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-slate-300">
-              <span className="mr-2 inline-block h-2 w-2 rounded-full bg-emerald-400" />
-              PDF analysis ready
+
+            <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Current Selection
+              </p>
+
+              <p className="mt-2 text-2xl font-bold text-cyan-300">
+                {selected.length}
+              </p>
+
+              <p className="mt-1 text-sm text-slate-400">
+                Selected papers
+              </p>
             </div>
+
+            <div className="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                AI Research Tools
+              </p>
+
+              <p className="mt-2 text-2xl font-bold text-purple-300">
+                05
+              </p>
+
+              <p className="mt-1 text-sm text-slate-400">
+                Research workspaces
+              </p>
+            </div>
+
           </div>
 
-          <div className="rounded-xl border border-slate-700 bg-slate-950 p-5">
-            <label htmlFor="research-pdf" className="mb-3 block font-semibold text-gray-200">
-              Upload a research paper (PDF, maximum 10 MB)
-            </label>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center">
-              <input
-                id="research-pdf"
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={(event) => {
-                  setPdfFile(event.target.files?.[0] || null);
-                  setPdfData(null);
-                  setPdfAnswer(null);
-                  setPdfError("");
-                }}
-                className="block w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-gray-300 file:mr-4 file:rounded-md file:border-0 file:bg-cyan-500 file:px-4 file:py-2 file:font-semibold file:text-slate-950"
-              />
+        </header>
+
+        {/* ===================================================
+            WORKSPACE NAVIGATION
+        =================================================== */}
+
+        <nav className="mb-8 rounded-2xl border border-slate-800 bg-slate-900 p-3 shadow-xl">
+
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+
+            {TABS.map((tab) => (
+
               <button
+                key={tab.id}
                 type="button"
-                onClick={uploadResearchPDF}
-                disabled={!pdfFile || pdfUploading}
-                className="shrink-0 rounded-lg bg-cyan-500 px-6 py-3 font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setActiveTab(tab.id)}
+                aria-pressed={activeTab === tab.id}
+                className={`rounded-xl border px-3 py-4 text-left transition duration-200 ${
+                  activeTab === tab.id
+                    ? "border-cyan-400/60 bg-cyan-400/10 text-cyan-200 shadow-lg"
+                    : "border-transparent bg-slate-950/50 text-slate-400 hover:border-slate-700 hover:bg-slate-800 hover:text-white"
+                }`}
               >
-                {pdfUploading ? "⏳ Processing PDF..." : "⬆ Upload PDF"}
+
+                <span className="block text-2xl">
+                  {tab.icon}
+                </span>
+
+                <span className="mt-2 block text-sm font-bold">
+                  {tab.label}
+                </span>
+
+                <span className="mt-1 hidden text-xs text-slate-500 sm:block">
+                  {tab.hint}
+                </span>
+
               </button>
-            </div>
 
-            {pdfData && (
-              <div className="mt-4 rounded-lg border border-green-500/30 bg-green-950/30 p-4 text-green-300">
-                <p className="font-semibold">✅ PDF processed successfully</p>
-                <p className="mt-1 break-all text-sm text-gray-300">{pdfData.filename}</p>
-                <p className="mt-1 text-sm">{pdfData.page_count} page(s) extracted and ready for questions.</p>
-              </div>
-            )}
+            ))}
 
-            {pdfError && (
-              <div role="alert" className="mt-4 rounded-lg border border-red-500/40 bg-red-950/30 p-4 text-red-300">
-                {pdfError}
-              </div>
-            )}
           </div>
 
-          <form onSubmit={askAboutResearchPDF} className="mt-5 rounded-xl border border-slate-700 bg-slate-950 p-5">
-            <label htmlFor="research-question" className="mb-3 block font-semibold text-gray-200">
-              Ask a question about the uploaded paper
-            </label>
-            <textarea
-              id="research-question"
-              value={pdfQuestion}
-              onChange={(event) => setPdfQuestion(event.target.value)}
-              placeholder="e.g. What is the main objective and methodology of this paper?"
-              rows={3}
-              disabled={!pdfData || pdfAsking}
-              className="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 p-4 text-gray-100 outline-none transition focus:border-cyan-400 disabled:opacity-50"
-            />
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[
-                "What is the main objective?",
-                "Summarize the methodology",
-                "What are the key findings?",
-                "What limitations are stated?",
-                "What future work is suggested?",
-              ].map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => setPdfQuestion(suggestion)}
-                  disabled={!pdfData || pdfAsking}
-                  className="rounded-full border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-400/60 hover:bg-cyan-400/10 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-            <button
-              type="submit"
-              disabled={!pdfData || !pdfQuestion.trim() || pdfAsking}
-              className="mt-4 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-3 font-bold text-white transition hover:from-blue-500 hover:to-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {pdfAsking ? "🤖 Asking Gemini..." : "💬 Ask AI"}
-            </button>
-          </form>
+        </nav>
 
-          {pdfAnswer && (
-            <div className="mt-5 rounded-xl border border-cyan-500/30 bg-slate-950 p-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-xl font-bold text-cyan-300">🤖 AI Answer</h3>
-                <button
-                  type="button"
-                  onClick={downloadResearchNote}
-                  className="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-400/20"
-                >
-                  ↓ Download research note
-                </button>
-              </div>
-              <p className="mt-2 text-sm text-gray-400">
-                Question: {pdfAnswer.question || pdfQuestion}
-              </p>
-              <div className="mt-4 whitespace-pre-wrap leading-8 text-gray-200">
-                {pdfAnswer.answer}
-              </div>
-              {Array.isArray(pdfAnswer.source_pages) && pdfAnswer.source_pages.length > 0 && (
-                <div className="mt-5 border-t border-slate-800 pt-4">
-                  <p className="text-sm font-semibold text-green-300">📌 Source pages supplied to the AI</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {pdfAnswer.source_pages.map((pageNumber) => (
-                      <span key={pageNumber} className="rounded-full border border-green-500/30 bg-green-950/30 px-3 py-1 text-sm text-green-200">
-                        Page {pageNumber}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs text-gray-500">
-                    Verify these pages against the paper; page references indicate the excerpts supplied to the model, not independent verification of every claim.
+        {/* ===================================================
+            SECTION 1 - RESEARCH ASSISTANT
+        =================================================== */}
+
+        {activeTab === "assistant" && (
+
+          <section className="space-y-6">
+
+            <div className="rounded-2xl border border-cyan-500/30 bg-slate-900 p-6 md:p-8">
+
+              <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+
+                <div>
+
+                  <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    Document Intelligence
+                  </span>
+
+                  <h2 className="mt-5 text-3xl font-bold text-cyan-300">
+                    📄 Research Paper Assistant
+                  </h2>
+
+                  <p className="mt-3 text-slate-400">
+                    Upload a research paper and ask AI questions
+                    about its methodology, findings and limitations.
                   </p>
+
                 </div>
-              )}
-            </div>
-          )}
-        </section>
 
-
-        {/* =================================================
-            PAPER SELECTION
-        ================================================= */}
-
-        <div className="bg-slate-900 rounded-xl p-7 border border-slate-700">
-
-          <div className="flex justify-between items-center mb-6">
-
-            <div>
-
-              <h2 className="text-2xl font-bold text-cyan-300">
-                ⚖️ Multi-Paper Comparison
-              </h2>
-
-              <p className="text-gray-400 mt-2">
-                Select 2–5 saved papers for research analysis.
-              </p>
-
-            </div>
-
-            <span className="text-cyan-400 font-bold">
-              {selected.length}/5 selected
-            </span>
-
-          </div>
-
-
-          {/* =================================================
-              NO SAVED PAPERS
-          ================================================= */}
-
-          {savedPapers.length === 0 ? (
-
-            <div className="text-center py-16">
-
-              <p className="text-xl text-gray-400">
-                📭 No saved papers available.
-              </p>
-
-              <Link to="/discover">
-                className="inline-block mt-5 bg-cyan-500 text-slate-950 px-5 py-3 rounded-lg font-semibold"
-                Search Papers
-              </Link>
-
-            </div>
-
-          ) : (
-
-            <div className="space-y-4">
-
-              {savedPapers.map(
-                (paper, index) => {
-
-                  const isSelected =
-                    selected.some(
-                      (item) =>
-                        item.title ===
-                        paper.title
-                    );
-
-                  return (
-
-                    <div
-                      key={
-                        paper.id ||
-                        paper.title ||
-                        index
-                      }
-                      onClick={() =>
-                        togglePaper(paper)
-                      }
-                      className={`cursor-pointer rounded-xl p-5 border transition ${
-                        isSelected
-                          ? "border-cyan-400 bg-slate-800"
-                          : "border-slate-700 bg-slate-800 hover:border-slate-500"
-                      }`}
-                    >
-
-                      <div className="flex items-start gap-4">
-
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() =>
-                            togglePaper(
-                              paper
-                            )
-                          }
-                          onClick={(event) =>
-                            event.stopPropagation()
-                          }
-                          className="mt-2 w-5 h-5"
-                        />
-
-                        <div className="flex-1">
-
-                          <h3 className="text-xl font-semibold text-cyan-300">
-                            {paper.title ||
-                              "Untitled Paper"}
-                          </h3>
-
-                          <p className="text-gray-400 mt-2">
-                            {formatAuthors(
-                              paper.authors
-                            )}
-                          </p>
-
-                          <p className="text-gray-500 mt-1">
-                            Published:{" "}
-                            {paper.published ||
-                              "Unknown"}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-                    </div>
-
-                  );
-                }
-              )}
-
-            </div>
-          )}
-
-
-          {/* =================================================
-              ACTION BUTTONS
-          ================================================= */}
-
-          {savedPapers.length > 0 && (
-
-            <div className="mt-8">
-
-              {/* Compare */}
-
-              <button
-                onClick={comparePapers}
-                disabled={
-                  loading ||
-                  selected.length < 2
-                }
-                className="w-full bg-cyan-500 hover:bg-cyan-600 disabled:bg-slate-700 disabled:text-gray-500 text-slate-950 py-4 rounded-xl font-bold text-lg transition"
-              >
-                {loading
-                  ? "🔄 Analyzing Papers..."
-                  : "⚖️ Compare Selected Papers"}
-              </button>
-
-
-              {/* Research Gap */}
-
-              <button
-                onClick={generateResearchGap}
-                disabled={
-                  gapLoading ||
-                  selected.length < 1
-                }
-                className="mt-4 w-full bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold py-4 px-6 rounded-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {gapLoading
-                  ? "🔍 Analyzing Research Gaps..."
-                  : "🎯 Identify Research Gaps"}
-              </button>
-
-
-              {/* Literature Review */}
-
-              <button
-                onClick={
-                  generateLiteratureReview
-                }
-                disabled={
-                  reviewLoading ||
-                  selected.length < 2
-                }
-                className="mt-4 w-full bg-purple-600 hover:bg-purple-700 disabled:bg-slate-700 disabled:text-gray-500 text-white py-4 rounded-xl font-bold text-lg transition"
-              >
-                {reviewLoading
-                  ? "📚 Generating Literature Review..."
-                  : "📚 Generate Literature Review"}
-              </button>
-
-            </div>
-
-          )}
-
-        </div>
-
-
-        {/* =================================================
-            COMPARISON RESULTS
-        ================================================= */}
-
-        {comparison &&
-          comparison.papers && (
-
-            <div className="mt-10">
-
-              <h2 className="text-3xl font-bold text-cyan-400 mb-6">
-                📊 Comparison Results
-              </h2>
-
-              <div className="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
-
-                <table className="min-w-full">
-
-                  <thead>
-
-                    <tr className="border-b border-slate-700">
-
-                      <th className="text-left p-5 text-cyan-300">
-                        Category
-                      </th>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <th
-                            key={index}
-                            className="text-left p-5 text-cyan-300 min-w-[300px]"
-                          >
-                            Paper {index + 1}
-                          </th>
-
-                        )
-                      )}
-
-                    </tr>
-
-                  </thead>
-
-
-                  <tbody>
-
-                    {/* TITLE */}
-
-                    <tr className="border-b border-slate-800">
-
-                      <td className="p-5 font-bold">
-                        Title
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300"
-                          >
-                            {paper.title ||
-                              "Unknown"}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-
-                    {/* AUTHORS */}
-
-                    <tr className="border-b border-slate-800">
-
-                      <td className="p-5 font-bold">
-                        Authors
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300"
-                          >
-                            {formatAuthors(
-                              paper.authors
-                            )}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-
-                    {/* YEAR */}
-
-                    <tr className="border-b border-slate-800">
-
-                      <td className="p-5 font-bold">
-                        Year
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300"
-                          >
-                            {paper.published ||
-                              "Unknown"}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-
-                    {/* DATASET */}
-
-                    <tr className="border-b border-slate-800">
-
-                      <td className="p-5 font-bold">
-                        Dataset
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300"
-                          >
-                            {paper.dataset ||
-                              "Not identified"}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-
-                    {/* METRICS */}
-
-                    <tr className="border-b border-slate-800">
-
-                      <td className="p-5 font-bold">
-                        Metrics
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300"
-                          >
-                            {paper.metrics ||
-                              "Not identified"}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-
-                    {/* METHODOLOGY */}
-
-                    <tr className="border-b border-slate-800">
-
-                      <td className="p-5 font-bold">
-                        Methodology
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300 leading-7"
-                          >
-                            {paper.methodology ||
-                              "Not identified"}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-
-                    {/* ABSTRACT */}
-
-                    <tr>
-
-                      <td className="p-5 font-bold">
-                        Abstract
-                      </td>
-
-                      {comparison.papers.map(
-                        (paper, index) => (
-
-                          <td
-                            key={index}
-                            className="p-5 text-gray-300 leading-7"
-                          >
-                            {paper.abstract ||
-                              "Not available"}
-                          </td>
-
-                        )
-                      )}
-
-                    </tr>
-
-                  </tbody>
-
-                </table>
+                <div className="rounded-xl border border-emerald-400/20 bg-slate-950 px-4 py-3 text-sm text-emerald-300">
+                  ● PDF Analysis
+                </div>
 
               </div>
 
-            </div>
+              {/* PDF Upload */}
 
-          )}
+              <div className="rounded-xl border border-slate-700 bg-slate-950 p-5">
 
+                <label
+                  htmlFor="research-pdf"
+                  className="mb-4 block font-semibold text-white"
+                >
+                  Upload Research Paper (PDF, maximum 10 MB)
+                </label>
 
-        {/* =================================================
-            METHODOLOGY INTELLIGENCE
-        ================================================= */}
+                <div className="flex flex-col gap-3 md:flex-row">
 
-        {comparison &&
-          comparison.papers &&
-          comparison.papers.length > 0 && (
+                  <input
+                    id="research-pdf"
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={(event) => {
+                      setPdfFile(event.target.files?.[0] || null);
+                      setPdfData(null);
+                      setPdfAnswer(null);
+                      setPdfError("");
+                    }}
+                    className="block w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-gray-300 file:mr-4 file:rounded-md file:border-0 file:bg-cyan-500 file:px-4 file:py-2 file:font-semibold file:text-slate-950"
+                  />
 
-            <div className="mt-12">
+                  <button
+                    type="button"
+                    onClick={uploadResearchPDF}
+                    disabled={!pdfFile || pdfUploading}
+                    className="shrink-0 rounded-lg bg-cyan-500 px-6 py-3 font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {pdfUploading
+                      ? "⏳ Processing..."
+                      : "⬆ Upload PDF"}
+                  </button>
 
-              <div className="mb-8">
+                </div>
 
-                <h2 className="text-4xl font-bold text-purple-400">
-                  🧠 Methodology Intelligence
-                </h2>
+                {pdfData && (
 
-                <p className="text-gray-400 mt-3 text-lg">
-                  Structured analysis of the research methodologies,
-                  datasets and evaluation strategies used across
-                  the selected papers.
-                </p>
+                  <div className="mt-5 rounded-xl border border-green-500/30 bg-green-950/30 p-4 text-green-300">
 
-              </div>
+                    <p className="font-bold">
+                      ✅ PDF Processed Successfully
+                    </p>
 
+                    <p className="mt-2 break-all text-sm text-gray-300">
+                      {pdfData.filename}
+                    </p>
 
-              {/* METHODOLOGY CARDS */}
+                    <p className="mt-1 text-sm">
+                      {pdfData.page_count} pages extracted.
+                    </p>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  </div>
 
-                {comparison.papers.map(
-                  (paper, index) => (
+                )}
 
-                    <div
-                      key={index}
-                      className="bg-slate-900 rounded-2xl border border-purple-500/40 p-7 shadow-lg hover:border-purple-400 transition"
-                    >
+                {pdfError && (
 
-                      <div className="flex items-start gap-4 mb-7">
+                  <div
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-500/40 bg-red-950/30 p-4 text-red-300"
+                  >
+                    {pdfError}
+                  </div>
 
-                        <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-purple-600 flex items-center justify-center text-xl font-bold">
-                          {index + 1}
-                        </div>
-
-                        <div>
-
-                          <h3 className="text-xl font-bold text-cyan-300">
-                            {paper.title ||
-                              `Paper ${index + 1}`}
-                          </h3>
-
-                          <p className="text-gray-500 mt-1">
-                            {paper.published ||
-                              "Publication year unavailable"}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-
-                      {/* Dataset */}
-
-                      <div className="mb-6">
-
-                        <h4 className="text-sm uppercase tracking-wider text-green-400 font-bold mb-2">
-                          🗂 Dataset
-                        </h4>
-
-                        <div className="bg-slate-950 rounded-xl p-4 border border-slate-800">
-
-                          <p className="text-gray-300 leading-7">
-                            {paper.dataset ||
-                              "Dataset information was not identified."}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-
-                      {/* Methodology */}
-
-                      <div className="mb-6">
-
-                        <h4 className="text-sm uppercase tracking-wider text-purple-400 font-bold mb-2">
-                          🧠 Methodology
-                        </h4>
-
-                        <div className="bg-slate-950 rounded-xl p-4 border border-slate-800">
-
-                          <p className="text-gray-300 leading-7 whitespace-pre-wrap">
-                            {paper.methodology ||
-                              "Methodology information was not identified."}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-
-                      {/* Metrics */}
-
-                      <div className="mb-6">
-
-                        <h4 className="text-sm uppercase tracking-wider text-yellow-400 font-bold mb-2">
-                          📈 Evaluation Metrics
-                        </h4>
-
-                        <div className="bg-slate-950 rounded-xl p-4 border border-slate-800">
-
-                          <p className="text-gray-300 leading-7">
-                            {paper.metrics ||
-                              "Evaluation metrics were not identified."}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-
-                      {/* Research Context */}
-
-                      <div>
-
-                        <h4 className="text-sm uppercase tracking-wider text-cyan-400 font-bold mb-2">
-                          🔬 Research Context
-                        </h4>
-
-                        <div className="bg-slate-950 rounded-xl p-4 border border-slate-800">
-
-                          <p className="text-gray-400 leading-7">
-                            {paper.abstract ||
-                              "Research context was not identified."}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-                    </div>
-
-                  )
                 )}
 
               </div>
 
+              {/* Ask AI */}
 
-              {/* METHODOLOGY COMPARISON MATRIX */}
+              <form
+                onSubmit={askAboutResearchPDF}
+                className="mt-5 rounded-xl border border-slate-700 bg-slate-950 p-5"
+              >
 
-              <div className="mt-10">
+                <label
+                  htmlFor="research-question"
+                  className="mb-4 block font-semibold text-white"
+                >
+                  Ask a Question About Your Research Paper
+                </label>
 
-                <h3 className="text-3xl font-bold text-cyan-400 mb-6">
-                  🔍 Methodology Comparison Matrix
-                </h3>
+                <textarea
+                  id="research-question"
+                  value={pdfQuestion}
+                  onChange={(event) => setPdfQuestion(event.target.value)}
+                  placeholder="e.g. What is the main objective and methodology of this paper?"
+                  rows={4}
+                  disabled={!pdfData || pdfAsking}
+                  className="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 p-4 text-gray-100 outline-none transition focus:border-cyan-400 disabled:opacity-50"
+                />
 
-                <div className="overflow-x-auto bg-slate-900 rounded-2xl border border-slate-700">
+                <div className="mt-4 flex flex-wrap gap-2">
 
-                  <table className="min-w-full">
+                  {[
+                    "What is the main objective?",
+                    "Summarize the methodology",
+                    "What are the key findings?",
+                    "What limitations are stated?",
+                    "What future work is suggested?",
+                  ].map((suggestion) => (
 
-                    <thead>
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => setPdfQuestion(suggestion)}
+                      disabled={!pdfData || pdfAsking}
+                      className="rounded-full border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-400 hover:text-cyan-200 disabled:opacity-40"
+                    >
+                      {suggestion}
+                    </button>
 
-                      <tr className="border-b border-slate-700">
+                  ))}
 
-                        <th className="text-left p-5 text-cyan-300">
-                          Research Component
-                        </th>
+                </div>
 
-                        {comparison.papers.map(
-                          (paper, index) => (
+                <button
+                  type="submit"
+                  disabled={!pdfData || !pdfQuestion.trim() || pdfAsking}
+                  className="mt-5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-7 py-3 font-bold text-white transition hover:from-blue-500 hover:to-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {pdfAsking
+                    ? "🤖 Asking Gemini..."
+                    : "💬 Ask AI"}
+                </button>
+
+              </form>
+
+              {/* AI Answer */}
+
+              {pdfAnswer && (
+
+                <div className="mt-6 rounded-xl border border-cyan-500/30 bg-slate-950 p-6">
+
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+
+                    <h3 className="text-xl font-bold text-cyan-300">
+                      🤖 AI Research Answer
+                    </h3>
+
+                    <button
+                      type="button"
+                      onClick={downloadResearchNote}
+                      className="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-400/20"
+                    >
+                      ↓ Download Research Note
+                    </button>
+
+                  </div>
+
+                  <p className="mt-3 text-sm text-slate-400">
+                    Question: {pdfAnswer.question || pdfQuestion}
+                  </p>
+
+                  <div className="mt-5 whitespace-pre-wrap leading-8 text-gray-200">
+                    {pdfAnswer.answer}
+                  </div>
+
+                  {Array.isArray(pdfAnswer.source_pages) &&
+                    pdfAnswer.source_pages.length > 0 && (
+
+                    <div className="mt-6 border-t border-slate-800 pt-5">
+
+                      <p className="font-semibold text-green-300">
+                        📌 Source Pages
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap gap-2">
+
+                        {pdfAnswer.source_pages.map((page) => (
+
+                          <span
+                            key={page}
+                            className="rounded-full border border-green-500/30 bg-green-950/30 px-3 py-1 text-sm text-green-200"
+                          >
+                            Page {page}
+                          </span>
+
+                        ))}
+
+                      </div>
+
+                      <p className="mt-3 text-xs text-slate-500">
+                        Verify page references against the original paper.
+                      </p>
+
+                    </div>
+
+                  )}
+
+                </div>
+
+              )}
+
+            </div>
+
+          </section>
+
+        )}
+
+        {/* ===================================================
+            SECTION 2 - PAPER COMPARISON
+        =================================================== */}
+
+        {activeTab === "comparison" && (
+
+          <section className="space-y-7">
+
+            {renderPaperSelection()}
+
+            {/* Comparison Actions */}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+              <button
+                type="button"
+                onClick={comparePapers}
+                disabled={loading || selected.length < 2}
+                className="rounded-xl bg-cyan-500 px-6 py-5 font-bold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {loading
+                  ? "⏳ Comparing Papers..."
+                  : "⚖️ Compare Selected Papers"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setComparison(null)}
+                disabled={!comparison}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-5 font-bold text-slate-300 transition hover:border-red-400 hover:text-red-300 disabled:opacity-40"
+              >
+                Clear Comparison Results
+              </button>
+
+            </div>
+
+            {/* Comparison Results */}
+
+            {comparison?.papers && (
+
+              <div className="space-y-7">
+
+                <div className="rounded-2xl border border-cyan-500/30 bg-slate-900 p-6">
+
+                  <h2 className="mb-6 text-3xl font-bold text-cyan-300">
+                    📊 Comparison Results
+                  </h2>
+
+                  <div className="overflow-x-auto">
+
+                    <table className="min-w-full border-collapse">
+
+                      <thead>
+
+                        <tr className="border-b border-slate-700">
+
+                          <th className="p-4 text-left text-cyan-300">
+                            Category
+                          </th>
+
+                          {comparison.papers.map((paper, index) => (
 
                             <th
                               key={index}
-                              className="text-left p-5 text-cyan-300 min-w-[300px]"
+                              className="min-w-[280px] p-4 text-left text-cyan-300"
                             >
                               Paper {index + 1}
                             </th>
 
-                          )
-                        )}
+                          ))}
 
-                      </tr>
+                        </tr>
 
-                    </thead>
+                      </thead>
 
+                      <tbody>
 
-                    <tbody>
+                        {[
+                          {
+                            label: "Title",
+                            key: "title",
+                            fallback: "Unknown",
+                          },
+                          {
+                            label: "Authors",
+                            key: "authors",
+                            fallback: "Unknown",
+                          },
+                          {
+                            label: "Year",
+                            key: "published",
+                            fallback: "Unknown",
+                          },
+                          {
+                            label: "Dataset",
+                            key: "dataset",
+                            fallback: "Not identified",
+                          },
+                          {
+                            label: "Metrics",
+                            key: "metrics",
+                            fallback: "Not identified",
+                          },
+                          {
+                            label: "Methodology",
+                            key: "methodology",
+                            fallback: "Not identified",
+                          },
+                          {
+                            label: "Abstract",
+                            key: "abstract",
+                            fallback: "Not available",
+                          },
+                        ].map((row) => (
 
-                      <tr className="border-b border-slate-800">
+                          <tr
+                            key={row.key}
+                            className="border-b border-slate-800"
+                          >
 
-                        <td className="p-5 font-bold text-green-400">
-                          🗂 Dataset
-                        </td>
-
-                        {comparison.papers.map(
-                          (paper, index) => (
-
-                            <td
-                              key={index}
-                              className="p-5 text-gray-300 leading-7"
-                            >
-                              {paper.dataset ||
-                                "Not identified"}
+                            <td className="p-4 font-bold text-cyan-200">
+                              {row.label}
                             </td>
 
-                          )
-                        )}
+                            {comparison.papers.map((paper, index) => (
 
-                      </tr>
+                              <td
+                                key={index}
+                                className="p-4 leading-7 text-slate-300"
+                              >
+                                {row.key === "authors"
+                                  ? formatAuthors(paper.authors)
+                                  : paper[row.key] || row.fallback}
+                              </td>
 
+                            ))}
 
-                      <tr className="border-b border-slate-800">
+                          </tr>
 
-                        <td className="p-5 font-bold text-purple-400">
-                          🧠 Methodology
-                        </td>
+                        ))}
 
-                        {comparison.papers.map(
-                          (paper, index) => (
+                      </tbody>
 
-                            <td
-                              key={index}
-                              className="p-5 text-gray-300 leading-7"
-                            >
-                              {paper.methodology ||
-                                "Not identified"}
-                            </td>
+                    </table>
 
-                          )
-                        )}
+                  </div>
 
-                      </tr>
+                </div>
 
+                {/* Methodology Intelligence */}
 
-                      <tr className="border-b border-slate-800">
+                <div>
 
-                        <td className="p-5 font-bold text-yellow-400">
-                          📈 Metrics
-                        </td>
+                  <h2 className="mb-3 text-3xl font-bold text-purple-400">
+                    🧠 Methodology Intelligence
+                  </h2>
 
-                        {comparison.papers.map(
-                          (paper, index) => (
+                  <p className="mb-6 text-slate-400">
+                    Detailed methodology and evaluation information
+                    for each selected research paper.
+                  </p>
 
-                            <td
-                              key={index}
-                              className="p-5 text-gray-300 leading-7"
-                            >
-                              {paper.metrics ||
-                                "Not identified"}
-                            </td>
+                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
-                          )
-                        )}
+                    {comparison.papers.map((paper, index) => (
 
-                      </tr>
+                      <div
+                        key={index}
+                        className="rounded-2xl border border-purple-500/30 bg-slate-900 p-6"
+                      >
 
+                        <h3 className="text-xl font-bold text-cyan-300">
+                          {paper.title || `Paper ${index + 1}`}
+                        </h3>
 
-                      <tr>
+                        <p className="mt-2 text-sm text-slate-500">
+                          {paper.published || "Publication year unavailable"}
+                        </p>
 
-                        <td className="p-5 font-bold text-cyan-400">
-                          🔬 Research Context
-                        </td>
+                        {[
+                          {
+                            title: "🗂 Dataset",
+                            value: paper.dataset,
+                            color: "text-green-400",
+                          },
+                          {
+                            title: "🧠 Methodology",
+                            value: paper.methodology,
+                            color: "text-purple-400",
+                          },
+                          {
+                            title: "📈 Evaluation Metrics",
+                            value: paper.metrics,
+                            color: "text-yellow-400",
+                          },
+                          {
+                            title: "🔬 Research Context",
+                            value: paper.abstract,
+                            color: "text-cyan-400",
+                          },
+                        ].map((item) => (
 
-                        {comparison.papers.map(
-                          (paper, index) => (
+                          <div key={item.title} className="mt-5">
 
-                            <td
-                              key={index}
-                              className="p-5 text-gray-300 leading-7"
-                            >
-                              {paper.abstract ||
-                                "Not available"}
-                            </td>
+                            <h4 className={`mb-2 font-bold ${item.color}`}>
+                              {item.title}
+                            </h4>
 
-                          )
-                        )}
+                            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 leading-7 text-slate-300 whitespace-pre-wrap">
+                              {item.value || "Information not identified."}
+                            </div>
 
-                      </tr>
+                          </div>
 
-                    </tbody>
+                        ))}
 
-                  </table>
+                      </div>
+
+                    ))}
+
+                  </div>
 
                 </div>
 
               </div>
 
+            )}
+
+          </section>
+
+        )}
+
+        {/* ===================================================
+            SECTION 3 - RESEARCH GAP ANALYSIS
+        =================================================== */}
+
+        {activeTab === "gaps" && (
+
+          <section className="space-y-6">
+
+            <div className="rounded-2xl border border-orange-500/30 bg-slate-900 p-6 md:p-8">
+
+              <span className="rounded-full border border-orange-400/20 bg-orange-400/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-orange-300">
+                AI Research Intelligence
+              </span>
+
+              <h2 className="mt-5 text-3xl font-bold text-orange-400">
+                🎯 Research Gap Analysis
+              </h2>
+
+              <p className="mt-3 max-w-3xl leading-7 text-slate-400">
+                Discover unexplored research opportunities by analyzing
+                the abstracts of your selected research papers.
+              </p>
+
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                  <p className="text-sm text-slate-400">Selected Papers</p>
+                  <p className="mt-2 text-2xl font-bold text-cyan-300">
+                    {selected.length}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                  <p className="text-sm text-slate-400">Analysis Status</p>
+                  <p className="mt-2 text-lg font-bold text-orange-300">
+                    {researchGap ? "Completed" : "Not Generated"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                  <p className="text-sm text-slate-400">AI Engine</p>
+                  <p className="mt-2 text-lg font-bold text-purple-300">
+                    Gemini AI
+                  </p>
+                </div>
+
+              </div>
+
+              <button
+                type="button"
+                onClick={generateResearchGap}
+                disabled={gapLoading || selected.length === 0}
+                className="mt-7 w-full rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-4 text-lg font-bold text-white transition hover:from-orange-400 hover:to-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {gapLoading
+                  ? "🔍 Analyzing Research Gaps..."
+                  : "🎯 Generate Research Gap Analysis"}
+              </button>
+
+              {selected.length === 0 && (
+
+                <p className="mt-4 text-sm text-orange-300">
+                  Select research papers in the Paper Comparison section first.
+                </p>
+
+              )}
+
             </div>
 
-          )}
+            {/* Research Gap Results */}
 
+            {researchGap && (
 
-        {/* =================================================
-            RESEARCH GAP INTELLIGENCE
-        ================================================= */}
+              <div className="rounded-2xl border border-orange-500/30 bg-slate-900 p-6 md:p-8">
 
-        {researchGap && (
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
 
-          <div className="mt-12">
+                  <div>
+                    <h2 className="text-2xl font-bold text-orange-400">
+                      🔬 Research Gap Intelligence
+                    </h2>
 
-            <div className="bg-slate-900 rounded-2xl border border-orange-500/50 p-8 shadow-lg">
+                    <p className="mt-2 text-sm text-slate-400">
+                      AI-generated analysis based on selected papers.
+                    </p>
+                  </div>
 
-              <div className="mb-6">
+                  <span className="rounded-full bg-green-500/10 px-4 py-2 text-sm text-green-300">
+                    ✓ Analysis Complete
+                  </span>
 
-                <h2 className="text-4xl font-bold text-orange-400">
-                  🔬 Research Gap Intelligence
-                </h2>
+                </div>
 
-                <p className="text-gray-400 mt-3 text-lg">
-                  Evidence-based research-gap analysis generated
-                  from the selected paper abstracts.
+                <div className="rounded-xl border border-slate-800 bg-slate-950 p-6">
+
+                  {renderResearchGap(researchGap)}
+
+                </div>
+
+              </div>
+
+            )}
+
+          </section>
+
+        )}
+
+        {/* ===================================================
+            SECTION 4 - LITERATURE REVIEW
+        =================================================== */}
+
+        {activeTab === "literature" && (
+
+          <section className="space-y-6">
+
+            <div className="rounded-2xl border border-purple-500/30 bg-slate-900 p-6 md:p-8">
+
+              <span className="rounded-full border border-purple-400/20 bg-purple-400/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+                AI Academic Writing
+              </span>
+
+              <h2 className="mt-5 text-3xl font-bold text-purple-400">
+                📚 Literature Review Generator
+              </h2>
+
+              <p className="mt-3 max-w-3xl leading-7 text-slate-400">
+                Generate a structured literature review using your
+                selected research papers.
+              </p>
+
+              <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950 p-5">
+
+                <p className="text-sm text-slate-400">
+                  Selected Research Papers
+                </p>
+
+                <p className="mt-2 text-3xl font-bold text-cyan-300">
+                  {selected.length}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Minimum 2 papers required.
                 </p>
 
               </div>
 
+              <button
+                type="button"
+                onClick={generateLiteratureReview}
+                disabled={reviewLoading || selected.length < 2}
+                className="mt-6 w-full rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-4 text-lg font-bold text-white transition hover:from-purple-500 hover:to-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {reviewLoading
+                  ? "📚 Generating Literature Review..."
+                  : "✨ Generate AI Literature Review"}
+              </button>
 
-              <div className="bg-slate-950 rounded-xl p-7 border border-slate-800">
+              {selected.length < 2 && (
 
-  <div className="max-w-none">
-    {renderResearchGap(researchGap)}
-  </div>
+                <p className="mt-4 text-sm text-purple-300">
+                  Select at least 2 papers in Paper Comparison first.
+                </p>
 
-</div>
+              )}
 
             </div>
 
-          </div>
+            {/* Literature Review Result */}
+
+            {literatureReview && (
+
+              <div className="rounded-2xl border border-purple-500/30 bg-slate-900 p-6 md:p-8">
+
+                <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+
+                  <div>
+
+                    <h2 className="text-2xl font-bold text-purple-400">
+                      📖 Generated Literature Review
+                    </h2>
+
+                    <p className="mt-2 text-sm text-slate-400">
+                      Your AI-generated academic literature review.
+                    </p>
+
+                  </div>
+
+                  <div className="flex flex-wrap gap-3">
+
+                    <button
+                      type="button"
+                      onClick={downloadMarkdown}
+                      className="rounded-lg bg-slate-700 px-5 py-3 font-semibold text-white transition hover:bg-slate-600"
+                    >
+                      📄 Download MD
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={exportPDF}
+                      className="rounded-lg bg-purple-600 px-5 py-3 font-semibold text-white transition hover:bg-purple-500"
+                    >
+                      📑 Export PDF
+                    </button>
+
+                  </div>
+
+                </div>
+
+                <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950 p-6">
+
+                  <pre className="whitespace-pre-wrap font-sans text-base leading-8 text-gray-200">
+                    {literatureReview}
+                  </pre>
+
+                </div>
+
+              </div>
+
+            )}
+
+          </section>
 
         )}
 
+        {/* ===================================================
+            SECTION 5 - WORKSPACE
+        =================================================== */}
 
-        {/* =================================================
-            AI LITERATURE REVIEW
-        ================================================= */}
+        {activeTab === "workspace" && (
 
-        {literatureReview && (
+          <section className="space-y-6">
 
-          <div className="mt-10">
+            <div className="rounded-2xl border border-cyan-500/30 bg-slate-900 p-6 md:p-8">
 
-            <div className="bg-slate-900 rounded-xl border border-purple-500 p-8">
+              <span className="text-xs font-bold uppercase tracking-widest text-cyan-300">
+                Research Dashboard
+              </span>
 
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5 mb-6">
+              <h2 className="mt-4 text-3xl font-bold text-white">
+                📊 Research Workspace
+              </h2>
 
-                <div>
+              <p className="mt-3 text-slate-400">
+                Monitor your research collection, selected papers
+                and AI-generated research outputs.
+              </p>
 
-                  <h2 className="text-3xl font-bold text-purple-400">
-                    📚 AI Literature Review
-                  </h2>
+              {/* Statistics */}
 
-                  <p className="text-gray-400 mt-2">
-                    Generated from the research papers you selected.
+              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+                {[
+                  {
+                    label: "Saved Papers",
+                    value: savedPapers.length,
+                    icon: "📚",
+                    color: "text-cyan-300",
+                  },
+                  {
+                    label: "Selected Papers",
+                    value: selected.length,
+                    icon: "☑️",
+                    color: "text-purple-300",
+                  },
+                  {
+                    label: "Comparison",
+                    value: comparison ? "Ready" : "Pending",
+                    icon: "⚖️",
+                    color: "text-green-300",
+                  },
+                  {
+                    label: "AI Outputs",
+                    value: [
+                      researchGap,
+                      literatureReview,
+                      pdfAnswer?.answer,
+                    ].filter(Boolean).length,
+                    icon: "✨",
+                    color: "text-orange-300",
+                  },
+                ].map((item) => (
+
+                  <div
+                    key={item.label}
+                    className="rounded-xl border border-slate-800 bg-slate-950 p-5"
+                  >
+
+                    <span className="text-3xl">
+                      {item.icon}
+                    </span>
+
+                    <p className="mt-4 text-sm text-slate-400">
+                      {item.label}
+                    </p>
+
+                    <p className={`mt-2 text-2xl font-bold ${item.color}`}>
+                      {item.value}
+                    </p>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            </div>
+
+            {/* Quick Navigation */}
+
+            <div>
+
+              <h3 className="mb-5 text-2xl font-bold text-white">
+                🚀 Quick Access
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+                {[
+                  {
+                    id: "assistant",
+                    icon: "📄",
+                    title: "Research Assistant",
+                    description: "Upload and analyze research papers using AI.",
+                    color: "hover:border-cyan-400",
+                  },
+                  {
+                    id: "comparison",
+                    icon: "⚖️",
+                    title: "Paper Comparison",
+                    description: "Compare methodologies and research findings.",
+                    color: "hover:border-blue-400",
+                  },
+                  {
+                    id: "gaps",
+                    icon: "🎯",
+                    title: "Research Gap Analysis",
+                    description: "Discover unexplored research opportunities.",
+                    color: "hover:border-orange-400",
+                  },
+                  {
+                    id: "literature",
+                    icon: "📚",
+                    title: "Literature Review",
+                    description: "Generate and export literature reviews.",
+                    color: "hover:border-purple-400",
+                  },
+                ].map((item) => (
+
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`rounded-xl border border-slate-700 bg-slate-950 p-6 text-left transition ${item.color}`}
+                  >
+
+                    <span className="text-3xl">
+                      {item.icon}
+                    </span>
+
+                    <h4 className="mt-4 text-lg font-bold text-white">
+                      {item.title}
+                    </h4>
+
+                    <p className="mt-2 text-sm leading-6 text-slate-400">
+                      {item.description}
+                    </p>
+
+                    <span className="mt-4 inline-block text-sm font-bold text-cyan-300">
+                      Open Workspace →
+                    </span>
+
+                  </button>
+
+                ))}
+
+              </div>
+
+            </div>
+
+            {/* Recently Saved Papers */}
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+
+                <h3 className="text-xl font-bold text-white">
+                  📚 Recently Saved Papers
+                </h3>
+
+                <Link
+                  to="/discover"
+                  className="text-sm font-semibold text-cyan-300 transition hover:text-cyan-200"
+                >
+                  Discover More →
+                </Link>
+
+              </div>
+
+              {savedPapers.length === 0 ? (
+
+                <div className="py-10 text-center">
+
+                  <p className="text-4xl">📭</p>
+
+                  <p className="mt-3 text-slate-400">
+                    No saved papers yet.
                   </p>
 
                 </div>
 
+              ) : (
 
-                <div className="flex gap-3">
+                <div className="mt-5 space-y-3">
 
-                  <button
-                    onClick={downloadMarkdown}
-                    className="bg-slate-700 hover:bg-slate-600 text-white px-5 py-3 rounded-lg font-semibold transition"
-                  >
-                    📄 Download MD
-                  </button>
+                  {savedPapers.slice(0, 5).map((paper, index) => (
 
+                    <div
+                      key={paper.id || paper.title || index}
+                      className="rounded-xl border border-slate-800 bg-slate-950 p-4"
+                    >
 
-                  <button
-                    onClick={exportPDF}
-                    className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-3 rounded-lg font-semibold transition"
-                  >
-                    📑 Export PDF
-                  </button>
+                      <h4 className="font-semibold text-cyan-300">
+                        {getPaperTitle(paper)}
+                      </h4>
+
+                      <p className="mt-2 text-sm text-slate-400">
+                        {formatAuthors(paper.authors)}
+                      </p>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        Published: {paper.published || "Unknown"}
+                      </p>
+
+                    </div>
+
+                  ))}
 
                 </div>
 
-              </div>
-
-
-              <div className="bg-slate-950 rounded-xl p-7 border border-slate-800">
-
-                <pre className="whitespace-pre-wrap text-gray-200 leading-8 font-sans text-base">
-                  {literatureReview}
-                </pre>
-
-              </div>
+              )}
 
             </div>
 
-          </div>
+          </section>
 
         )}
 
       </div>
 
-    </div>
+    </main>
+
   );
 }
 

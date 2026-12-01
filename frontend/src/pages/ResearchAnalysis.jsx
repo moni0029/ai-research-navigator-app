@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../services/api";
 import "./ResearchAnalysis.css";
-
 
 const sections = [
   {
@@ -28,7 +27,7 @@ const sections = [
   {
     title: "Explicitly Stated Limitations",
     description: "Identify limitations acknowledged by the authors.",
-    icon: "⚠",
+    icon: "⚠️",
   },
   {
     title: "Future Work",
@@ -85,15 +84,69 @@ export default function ResearchAnalysis() {
   const [analyzing, setAnalyzing] = useState(false);
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
+
+  const fileInputRef = useRef(null);
+
+  function handleFileChange(event) {
+    const selectedFile = event.target.files?.[0] || null;
+
+    setError("");
+    setPdfData(null);
+    setReport(null);
+
+    if (!selectedFile) return;
+
+    if (
+      selectedFile.type !== "application/pdf" &&
+      !selectedFile.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setError("Please select a valid PDF document.");
+      setFile(null);
+      event.target.value = "";
+      return;
+    }
+
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setError("The PDF must be 10 MB or smaller.");
+      setFile(null);
+      event.target.value = "";
+      return;
+    }
+
+    setFile(selectedFile);
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+
+    const droppedFile = event.dataTransfer.files?.[0];
+
+    if (!droppedFile) return;
+
+    handleFileChange({
+      target: {
+        files: [droppedFile],
+        value: "",
+      },
+    });
+  }
+
+  function removeFile() {
+    setFile(null);
+    setPdfData(null);
+    setReport(null);
+    setError("");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   async function uploadPdf() {
     if (!file) {
       setError("Please choose a PDF file first.");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setError("The PDF must be 10 MB or smaller.");
       return;
     }
 
@@ -129,6 +182,7 @@ export default function ResearchAnalysis() {
       }
 
       setPdfData(data);
+
     } catch (err) {
       setError(err.message || "Unable to upload this PDF.");
     } finally {
@@ -172,21 +226,17 @@ export default function ResearchAnalysis() {
         );
       }
 
+      if (!data.report) {
+        throw new Error("The AI did not return a research report.");
+      }
+
       setReport(data);
+
     } catch (err) {
       setError(err.message || "Unable to analyze this paper.");
     } finally {
       setAnalyzing(false);
     }
-  }
-
-  function handleFileChange(event) {
-    const selectedFile = event.target.files?.[0] || null;
-
-    setFile(selectedFile);
-    setPdfData(null);
-    setReport(null);
-    setError("");
   }
 
   function downloadReport() {
@@ -200,6 +250,7 @@ Pages processed: ${report.page_count}
 ${report.report}
 
 ---
+
 ${report.note || ""}
 `;
 
@@ -211,6 +262,7 @@ ${report.note || ""}
     const link = document.createElement("a");
 
     link.href = url;
+
     link.download = `${(
       report.filename || "research-paper"
     ).replace(/\.pdf$/i, "")}-analysis.md`;
@@ -225,7 +277,7 @@ ${report.note || ""}
   return (
     <main className="analysis-page">
 
-      {/* HERO SECTION */}
+      {/* HERO */}
 
       <section className="analysis-hero">
 
@@ -234,7 +286,9 @@ ${report.note || ""}
           <div className="analysis-eyebrow">
             <span className="analysis-status-dot" />
             AI RESEARCH INTELLIGENCE
-            <span className="analysis-version">02 / 08</span>
+            <span className="analysis-version">
+              MODULE 02 / 08
+            </span>
           </div>
 
           <h1>
@@ -243,27 +297,63 @@ ${report.note || ""}
           </h1>
 
           <p>
-            Transform academic papers into structured insights.
-            Understand research objectives, methodologies, findings,
-            limitations and opportunities with AI.
+            Transform academic research into meaningful insights.
+            Analyze objectives, methodologies, findings,
+            limitations and future research opportunities
+            with AI-powered intelligence.
           </p>
 
           <div className="analysis-hero-tags">
             <span>✦ AI-powered insights</span>
-            <span>⌕ Research gaps</span>
+            <span>⌕ Research gap detection</span>
             <span>◈ Evidence-aware reports</span>
           </div>
 
         </div>
 
         <Link to="/research-lab" className="analysis-back">
-          ← Research Lab
+          ← Back to Research Lab
         </Link>
 
       </section>
 
 
-      {/* UPLOAD SECTION */}
+      {/* WORKFLOW */}
+
+      <section className="analysis-workflow">
+
+        <div className="workflow-step active">
+          <span>01</span>
+          <div>
+            <strong>Upload Document</strong>
+            <small>Select research PDF</small>
+          </div>
+        </div>
+
+        <div className="workflow-line" />
+
+        <div className={`workflow-step ${pdfData ? "active" : ""}`}>
+          <span>02</span>
+          <div>
+            <strong>Extract Content</strong>
+            <small>Prepare document</small>
+          </div>
+        </div>
+
+        <div className="workflow-line" />
+
+        <div className={`workflow-step ${report ? "active" : ""}`}>
+          <span>03</span>
+          <div>
+            <strong>AI Analysis</strong>
+            <small>Generate insights</small>
+          </div>
+        </div>
+
+      </section>
+
+
+      {/* UPLOAD CARD */}
 
       <section className="analysis-card">
 
@@ -274,26 +364,38 @@ ${report.note || ""}
               STEP 01 / DOCUMENT
             </span>
 
-            <h2>Upload your research paper</h2>
+            <h2>Upload Research Paper</h2>
 
             <p>
-              Upload a PDF document to extract its content and
-              prepare it for AI analysis.
+              Upload an academic paper in PDF format
+              to extract its content and prepare it for AI analysis.
             </p>
           </div>
 
           <div className="analysis-limit">
-            <span>PDF</span>
+            <span>PDF FORMAT</span>
             <span>MAX 10 MB</span>
-            <span>UP TO 40 PAGES</span>
           </div>
 
         </div>
 
 
-        <label className="analysis-upload-zone">
+        {/* DROP ZONE */}
+
+        <label
+          className={`analysis-upload-zone ${
+            dragging ? "dragging" : ""
+          } ${file ? "has-file" : ""}`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+        >
 
           <input
+            ref={fileInputRef}
             type="file"
             accept="application/pdf,.pdf"
             onChange={handleFileChange}
@@ -305,14 +407,14 @@ ${report.note || ""}
 
           <h3>
             {file
-              ? "PDF selected successfully"
-              : "Drop your research paper here"}
+              ? "Your document is selected"
+              : "Drag and drop your research paper"}
           </h3>
 
           <p>
             {file
               ? file.name
-              : "Choose a PDF document from your computer"}
+              : "Upload your academic research PDF to get started"}
           </p>
 
           <span className="analysis-browse-button">
@@ -320,13 +422,16 @@ ${report.note || ""}
           </span>
 
           <small>
-            Supported format: PDF · Maximum file size: 10 MB
+            PDF documents only · Maximum file size: 10 MB
           </small>
 
         </label>
 
 
+        {/* FILE PREVIEW */}
+
         {file && (
+
           <div className="analysis-file-preview">
 
             <div className="analysis-file-icon">
@@ -334,49 +439,59 @@ ${report.note || ""}
             </div>
 
             <div className="analysis-file-info">
+
               <strong>{file.name}</strong>
+
               <span>
                 {(file.size / (1024 * 1024)).toFixed(2)} MB
+                · PDF Document
               </span>
+
             </div>
+
+            <span className="analysis-file-status">
+              {pdfData ? "EXTRACTED" : "SELECTED"}
+            </span>
 
             <button
               type="button"
               className="analysis-remove-file"
-              onClick={() => {
-                setFile(null);
-                setPdfData(null);
-                setReport(null);
-                setError("");
-              }}
+              onClick={removeFile}
             >
               Remove
             </button>
 
           </div>
+
         )}
 
+
+        {/* UPLOAD ACTION */}
 
         <div className="analysis-upload-actions">
 
           <button
+            type="button"
             className="analysis-button secondary"
             onClick={uploadPdf}
             disabled={!file || uploading}
           >
             {uploading
-              ? "Extracting text..."
+              ? "Extracting document..."
               : "↑ Upload & Extract Text"}
           </button>
 
           <span>
-            Your PDF text is processed by the research assistant.
+            Your PDF is processed by the research assistant.
           </span>
 
         </div>
 
 
+        {/* SUCCESS */}
+
         {pdfData && (
+
           <div className="analysis-success">
 
             <div className="analysis-success-icon">
@@ -384,11 +499,11 @@ ${report.note || ""}
             </div>
 
             <div>
-              <strong>Document ready for analysis</strong>
+              <strong>Document successfully processed</strong>
 
               <p>
-                {pdfData.filename} · {pdfData.page_count} page(s)
-                extracted successfully.
+                {pdfData.filename} · {pdfData.page_count}
+                {" "}page(s) extracted successfully.
               </p>
             </div>
 
@@ -397,53 +512,68 @@ ${report.note || ""}
             </span>
 
           </div>
+
         )}
 
 
+        {/* ERROR */}
+
         {error && (
+
           <div className="analysis-error" role="alert">
             <span>⚠</span>
             {error}
           </div>
+
         )}
 
+
+        {/* AI GENERATION */}
 
         <div className="analysis-generate-area">
 
           <div>
+
             <span className="analysis-kicker">
               STEP 02 / INTELLIGENCE
             </span>
 
-            <h3>Generate your research report</h3>
+            <h3>Generate AI Research Report</h3>
 
             <p>
-              Let AI examine the extracted research paper and
-              generate a structured research brief.
+              Let AI examine your extracted document and
+              generate a structured research analysis.
             </p>
+
           </div>
 
           <button
+            type="button"
             className="analysis-button primary"
             onClick={analyzePaper}
             disabled={!pdfData || analyzing}
           >
+
             {analyzing ? (
               <>
                 <span className="analysis-spinner" />
-                Analyzing paper...
+                Analyzing...
               </>
             ) : (
               <>✦ Generate AI Report →</>
             )}
+
           </button>
 
         </div>
 
+
         {analyzing && (
+
           <div className="analysis-progress">
             <div className="analysis-progress-bar" />
           </div>
+
         )}
 
       </section>
@@ -456,16 +586,18 @@ ${report.note || ""}
         <div className="analysis-card-heading">
 
           <div>
+
             <span className="analysis-kicker">
-              WHAT YOU GET / 08 SECTIONS
+              AI ANALYSIS FRAMEWORK
             </span>
 
-            <h2>Inside your research report</h2>
+            <h2>Inside Your Research Report</h2>
 
             <p>
-              A structured breakdown designed to help you
-              understand and evaluate academic research.
+              Eight structured dimensions designed to
+              help you understand and evaluate academic research.
             </p>
+
           </div>
 
           <span className="analysis-section-count">
@@ -485,6 +617,7 @@ ${report.note || ""}
             >
 
               <div className="analysis-tile-top">
+
                 <span className="analysis-section-number">
                   {String(index + 1).padStart(2, "0")}
                 </span>
@@ -492,6 +625,7 @@ ${report.note || ""}
                 <span className="analysis-section-icon">
                   {section.icon}
                 </span>
+
               </div>
 
               <h3>{section.title}</h3>
@@ -516,26 +650,55 @@ ${report.note || ""}
           <div className="analysis-card-heading">
 
             <div>
+
               <span className="analysis-kicker">
                 STEP 03 / GENERATED REPORT
               </span>
 
-              <h2>{report.filename || "Research Paper Report"}</h2>
+              <h2>Research Analysis Results</h2>
 
               <p>
-                {report.page_count} page(s) processed successfully.
+                Your AI-generated research report is ready.
               </p>
+
             </div>
 
             <button
+              type="button"
               className="analysis-button secondary"
               onClick={downloadReport}
             >
-              ↓ Download Markdown
+              ↓ Download Report
             </button>
 
           </div>
 
+
+          {/* DOCUMENT INFORMATION */}
+
+          <div className="analysis-result-meta">
+
+            <div>
+              <span>DOCUMENT</span>
+              <strong>{report.filename}</strong>
+            </div>
+
+            <div>
+              <span>PAGES PROCESSED</span>
+              <strong>{report.page_count}</strong>
+            </div>
+
+            <div>
+              <span>STATUS</span>
+              <strong className="result-ready">
+                ✓ Completed
+              </strong>
+            </div>
+
+          </div>
+
+
+          {/* REPORT */}
 
           <div className="analysis-report-label">
             <span>✦</span>
@@ -551,7 +714,10 @@ ${report.note || ""}
           />
 
 
+          {/* DISCLAIMER */}
+
           {report.note && (
+
             <div className="analysis-disclaimer">
 
               <div className="analysis-disclaimer-icon">
@@ -559,12 +725,13 @@ ${report.note || ""}
               </div>
 
               <div>
-                <strong>Evidence and confidence note</strong>
+                <strong>Evidence and Confidence Notes</strong>
 
                 <p>{report.note}</p>
               </div>
 
             </div>
+
           )}
 
         </section>
@@ -585,8 +752,8 @@ ${report.note || ""}
         </div>
 
         <span>
-          AI-generated analysis is a research aid. Always verify
-          findings against the original paper.
+          AI-generated analysis is a research aid.
+          Always verify findings against the original paper.
         </span>
 
       </footer>
